@@ -462,8 +462,8 @@ export const Messages: React.FC<MessagesProps> = ({
       sender_id: user.id,
       content: contentText || defaultBody,
       body: contentText || defaultBody,
-      attachment_url: currentDoc ? (currentDoc.cloudinaryUrl || currentDoc.driveUrl) : previewUrl || undefined,
-      media_url: currentDoc ? (currentDoc.cloudinaryUrl || currentDoc.driveUrl) : previewUrl || undefined,
+      attachment_url: currentDoc ? (currentDoc.cloudinaryUrl || (currentDoc.file ? undefined : currentDoc.driveUrl)) : previewUrl || undefined,
+      media_url: currentDoc ? (currentDoc.cloudinaryUrl || (currentDoc.file ? undefined : currentDoc.driveUrl)) : previewUrl || undefined,
       message_type: currentDoc ? 'document' : currentFile ? getChatAttachmentMessageType(currentFile) : 'text',
       status: 'sending',
       created_at: new Date().toISOString()
@@ -476,7 +476,21 @@ export const Messages: React.FC<MessagesProps> = ({
       let mediaUrl: string | undefined = undefined;
 
       if (currentDoc) {
-        mediaUrl = currentDoc.cloudinaryUrl || currentDoc.driveUrl;
+        if (currentDoc.file) {
+          const privateReference = await uploadPrivateChatAttachment(currentDoc.file, selectedConv.id);
+          if (privateReference) {
+            mediaUrl = privateReference;
+          } else {
+            const uploadRes = await uploadMediaToCloudinary(currentDoc.file, undefined, {
+              kind: 'document',
+              userId: user?.id,
+              alt: currentDoc.name,
+            });
+            mediaUrl = uploadRes.secure_url;
+          }
+        } else {
+          mediaUrl = currentDoc.cloudinaryUrl || currentDoc.driveUrl;
+        }
       } else if (currentFile) {
         const privateReference = await uploadPrivateChatAttachment(currentFile, selectedConv.id);
         if (privateReference) {
@@ -1235,6 +1249,7 @@ export const Messages: React.FC<MessagesProps> = ({
                 isOpen={showDriveModal}
                 onClose={() => setShowDriveModal(false)}
                 title="Enviar Documento do Google Drive"
+                uploadToCloudinaryDirectly={false}
                 onSelectDocument={(doc) => {
                   setAttachedFile(null);
                   if (attachedPreview) URL.revokeObjectURL(attachedPreview);
