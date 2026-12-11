@@ -7,6 +7,7 @@ import {
   isPrivateChatMediaReference,
   parsePrivateChatMediaReference,
   validatePrivateChatUpload,
+  getPrivateChatR2Config,
 } from '../src/domains/storage/privateChatMedia';
 
 const conversationId = 'a1b2c3d4-e5f6-4789-8123-456789abcdef';
@@ -79,4 +80,27 @@ test('validates MIME types and limits before signing uploads', () => {
     contentType: 'video/mp4',
     sizeBytes: 101 * 1024 * 1024,
   }).valid, false);
+});
+
+test('never falls back to the public media bucket', () => {
+  const sharedSettings = {
+    R2_ACCOUNT_ID: 'account-example',
+    R2_BUCKET_NAME: 'konecta-media',
+    CHAT_PRIVATE_R2_ACCOUNT_ID: 'account-example',
+    CHAT_PRIVATE_R2_ACCESS_KEY_ID: 'test-access-key',
+    CHAT_PRIVATE_R2_SECRET_ACCESS_KEY: 'test-secret-key',
+  } as NodeJS.ProcessEnv;
+
+  assert.equal(getPrivateChatR2Config({
+    ...sharedSettings,
+    CHAT_PRIVATE_R2_BUCKET_NAME: 'konecta-media',
+  } as NodeJS.ProcessEnv), null);
+
+  const privateConfig = getPrivateChatR2Config({
+    ...sharedSettings,
+    CHAT_PRIVATE_R2_BUCKET_NAME: 'konecta-chat-private',
+  } as NodeJS.ProcessEnv);
+  assert.equal(privateConfig?.bucketName, 'konecta-chat-private');
+  assert.equal(privateConfig?.publicBaseUrl, '');
+  assert.equal(privateConfig?.workerUrl, '');
 });
