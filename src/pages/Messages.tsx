@@ -590,7 +590,7 @@ export const Messages: React.FC<MessagesProps> = ({
 
       try {
         const privateReference = await uploadPrivateChatAttachment(audioFile, selectedConv.id);
-        let audioReference = privateReference;
+        let audioReference: string | undefined = privateReference || undefined;
         if (!audioReference) {
           const uploadRes = await uploadMediaToCloudinary(audioFile, undefined, { kind: 'chat', userId: user?.id });
           audioReference = uploadRes.secure_url;
