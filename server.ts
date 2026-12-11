@@ -2311,7 +2311,8 @@ app.post('/api/private-chat-media/upload', async (req, res) => {
       method: 'PUT',
       objectKey,
       contentType: validation.normalizedMime,
-      expiresSec: 60,
+      // Give mobile clients enough time to complete large image/audio uploads on slow networks.
+      expiresSec: 600,
       config,
     });
 
