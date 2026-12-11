@@ -1573,6 +1573,7 @@ function renderGroupedMessages(
                     </a>
                   ) : (mediaUrl.match(/\.(mp4|mov|webm|mkv|m4v|3gp)(\?|$)/i) || mediaUrl.includes('/video/upload/')) ? (
                     <video
+                      key={mediaUrl}
                       src={cldVideo(mediaUrl, 720) || mediaUrl}
                       poster={cldVideoPoster(mediaUrl) || undefined}
                       controls
