@@ -73,6 +73,14 @@ test('validates MIME types and limits before signing uploads', () => {
     sizeBytes: 1024,
   }).valid, true);
   assert.equal(validatePrivateChatUpload({
+    contentType: 'application/vnd.oasis.opendocument.text',
+    sizeBytes: 1024,
+  }).valid, true);
+  assert.equal(validatePrivateChatUpload({
+    contentType: 'application/epub+zip',
+    sizeBytes: 1024,
+  }).valid, true);
+  assert.equal(validatePrivateChatUpload({
     contentType: 'application/x-msdownload',
     sizeBytes: 1024,
   }).valid, false);
