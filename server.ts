@@ -2435,10 +2435,17 @@ app.get('/api/private-chat-media/:messageId', async (req, res) => {
         .json({ error: 'Ficheiro privado indisponível.' });
     }
 
+    const nowMs = Date.now();
+    const messageExpiryMs = message.expires_at ? Date.parse(message.expires_at) : Number.POSITIVE_INFINITY;
+    const remainingLifetimeSec = Math.floor((messageExpiryMs - nowMs) / 1000);
+    if (remainingLifetimeSec < 60) {
+      return res.status(410).setHeader('Cache-Control', 'no-store').json({ error: 'A mensagem está prestes a expirar ou já expirou.' });
+    }
+
     const signed = createR2PresignedUrl({
       method: 'GET',
       objectKey,
-      expiresSec: 600,
+      expiresSec: Math.min(600, remainingLifetimeSec),
       config,
     });
 
