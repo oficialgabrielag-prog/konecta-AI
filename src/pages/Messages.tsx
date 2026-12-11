@@ -348,6 +348,20 @@ export const Messages: React.FC<MessagesProps> = ({
     scrollToBottom();
   }, [messages]);
 
+  const refreshPrivateMediaUrl = async (messageId: string) => {
+    try {
+      const url = await getAuthorizedPrivateChatMediaUrl(messageId);
+      setResolvedPrivateMediaUrls((current) => ({ ...current, [messageId]: url }));
+      setPrivateMediaLoadErrors((current) => {
+        const next = { ...current };
+        delete next[messageId];
+        return next;
+      });
+    } catch {
+      setPrivateMediaLoadErrors((current) => ({ ...current, [messageId]: true }));
+    }
+  };
+
   const scrollToBottom = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   };
@@ -1520,7 +1534,12 @@ function renderGroupedMessages(
                 <div className="mb-2 rounded-xl overflow-hidden">
                   {isVoiceNote || mediaUrl.match(/\.(mp3|wav|ogg|m4a|webm)$/i) ? (
                     <div className="p-1 bg-black/10 rounded-xl">
-                      <ModernAudioPlayer src={mediaUrl} variant={isMe ? 'dark' : 'light'} />
+                      <ModernAudioPlayer
+                        key={mediaUrl}
+                        src={mediaUrl}
+                        variant={isMe ? 'dark' : 'light'}
+                        onError={isPrivateMedia ? () => void refreshPrivateMediaUrl(m.id) : undefined}
+                      />
                     </div>
                   ) : isDocument ? (
                     <a
@@ -1562,6 +1581,10 @@ function renderGroupedMessages(
                       disablePictureInPicture
                       {...({ 'webkit-playsinline': 'true' } as any)}
                       onError={(e) => {
+                        if (isPrivateMedia) {
+                          void refreshPrivateMediaUrl(m.id);
+                          return;
+                        }
                         const v = e.currentTarget;
                         const fallbackUrl = cldVideoOriginalFallback(mediaUrl);
                         if (fallbackUrl && v.src !== fallbackUrl) {
@@ -1572,7 +1595,12 @@ function renderGroupedMessages(
                       className="w-full max-h-48 sm:max-h-56 object-cover rounded-xl bg-black/10"
                     />
                   ) : (
-                    <img src={mediaUrl} alt="" className="w-full max-h-48 sm:max-h-56 object-cover rounded-xl bg-black/10" />
+                    <img
+                      src={mediaUrl}
+                      alt=""
+                      className="w-full max-h-48 sm:max-h-56 object-cover rounded-xl bg-black/10"
+                      onError={isPrivateMedia ? () => void refreshPrivateMediaUrl(m.id) : undefined}
+                    />
                   )}
                 </div>
               )}
