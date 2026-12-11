@@ -88,13 +88,22 @@ export async function uploadPrivateChatAttachment(
     throw new Error('O servidor devolveu uma autorização de envio inválida.');
   }
 
-  const uploadResponse = await fetch(authorization.uploadUrl, {
-    method: 'PUT',
-    headers: authorization.headers || { 'Content-Type': contentType },
-    body: file,
-  });
+  let uploadResponse: Response;
+  try {
+    uploadResponse = await fetch(authorization.uploadUrl, {
+      method: 'PUT',
+      headers: authorization.headers || { 'Content-Type': contentType },
+      body: file,
+    });
+  } catch (error: any) {
+    const detail = typeof error?.message === 'string' ? ` Detalhe: ${error.message}` : '';
+    throw new Error(`Falha de ligação ao Cloudflare R2 durante o envio do anexo. Verifica a origem autorizada no CORS do bucket privado.${detail}`);
+  }
   if (!uploadResponse.ok) {
-    throw new Error('Não foi possível guardar o anexo no armazenamento privado.');
+    const detail = (await uploadResponse.text().catch(() => '')).trim().slice(0, 240);
+    throw new Error(
+      `Cloudflare R2 recusou o anexo (HTTP ${uploadResponse.status}).${detail ? ` ${detail}` : ''}`
+    );
   }
 
   const completed = await readJsonResponse(await fetch('/api/private-chat-media/complete', {
