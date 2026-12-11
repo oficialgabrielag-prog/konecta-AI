@@ -14,15 +14,17 @@ Status: design checkpoint on an isolated branch. No production resources are cha
 
 New direct-message attachments must not be retrievable merely by knowing a permanent public URL. Access must be authorized against the authenticated Supabase user and the message's conversation membership on every retrieval.
 
-## Target architecture
+## Target architecture — preserve the existing providers
 
-1. Create a dedicated private R2 bucket for chat attachments. Do not reuse or change the public media bucket. Do not enable an `r2.dev` public endpoint or public custom domain for the private bucket.
-2. Give the Worker/server a separate private-bucket binding and credentials scoped only to the operations it needs. Keep all secrets server-side.
-3. Store an opaque storage reference and provider metadata for new chat attachments. Never treat a client-supplied object key or URL as proof of authorization.
-4. Authenticate the requester with Supabase Auth. Resolve the message by message ID on the server, then verify that the requester is a current member of that message's conversation and that the message/attachment has not expired.
-5. Only after authorization, issue a short-lived signed GET URL or proxy the object through an authenticated endpoint. The signed URL lifetime must not exceed the message expiry. Use private/no-store cache headers. Support byte-range requests for audio and video.
-6. Update the chat client to request media access by message ID, not by arbitrary object key. Preserve existing messages and legacy media while the migration is planned.
-7. Treat Cloudinary chat uploads as legacy/public until a server-authorized delivery strategy is configured and tested. Do not change global Cloudinary presets because they may also serve public posts, profile media, videos, books, and other platform content.
+KONECTA continues using Cloudinary, Supabase, Cloudflare R2/Workers, Vercel, and LiveKit. They have distinct roles; the security change must not replace or globally reconfigure them.
+
+1. **Cloudinary remains the media store and delivery service for public platform content** such as posts, profile images, public videos, books, and promotional assets. Do not change global presets or make public assets private as a side effect of chat hardening.
+2. **Private direct-message attachments use a dedicated private R2 bucket** so a permanent public Cloudinary URL is not created for a new private conversation file. This bucket is separate from the existing public R2 media bucket and has no `r2.dev` endpoint or public custom domain.
+3. **Supabase remains the source of identity, conversation membership, message metadata, and authorization.** The existing `messages.attachment_url` field stores an opaque provider-specific reference for new private R2 objects; it does not store a signed URL. Legacy Cloudinary URLs and public R2 URLs remain recognizable during the transition.
+4. **Vercel server routes** authenticate the Supabase session, resolve the message by message ID, check current conversation membership and message expiry, and then authorize delivery from the provider recorded by the reference. A client-supplied object key or URL is never proof of authorization.
+5. For private R2 references, the server issues a short-lived signed GET URL only after authorization. Its lifetime must not exceed the message expiry. Use private/no-store cache headers. Support byte-range requests for audio and video.
+6. **Cloudinary's authenticated delivery is the migration path for existing Cloudinary chat attachments**, not a global Cloudinary preset change. It must be implemented and tested per asset (including image/video/raw resource type) before any historical public URL is restricted. Do not change old assets in bulk.
+7. Cloudflare Workers and the existing public R2 bucket continue serving public platform media. Do not disable their public routes or R2.dev endpoint as part of this work.
 
 ## Required schema review before migration
 
@@ -67,7 +69,7 @@ The current branch now contains:
 - Client integration for newly selected chat files and voice notes. The chat UI resolves private references by message ID and does not put signed GET URLs in the database.
 - Unit tests for private key scoping, opaque references, R2 bucket isolation, and upload validation.
 
-The feature remains **off by default**. The status endpoint reports only `enabled` and `ready`; it does not disclose bucket names or credentials. When the feature flag is off, existing Cloudinary uploads remain the compatibility path. When the flag is on but private storage is not ready, uploads fail closed instead of falling back to a public provider.
+The feature remains **off by default**. The status endpoint reports only `enabled` and `ready`; it does not disclose bucket names or credentials. When the feature flag is off, existing Cloudinary chat uploads remain the compatibility path and are still public; this is a compatibility state, not the final protected state. When the flag is on but private storage is not ready, uploads fail closed instead of falling back to a public provider. Cloudinary continues to serve the platform's public media independently.
 
 ### Server environment required before enabling
 
@@ -84,7 +86,7 @@ Create a bucket dedicated to private chat files. Keep public access disabled: no
 
 ### Compatibility boundary still requiring work
 
-Files uploaded through the regular chat file picker, new voice notes, and files selected through the Google Drive picker use the private path when the feature flag is enabled. The Messages screen disables the picker's preliminary Cloudinary upload and sends the downloaded file through the private uploader. When the feature flag is off, the existing Cloudinary compatibility path is used. A document object supplied without its downloaded file still follows its prior external URL path. Existing Cloudinary and public R2 chat attachments are unchanged. A separate migration and Cloudinary authenticated-delivery phase is required before claiming that every historical chat attachment is private.
+Files uploaded through the regular chat file picker, new voice notes, and files selected through the Google Drive picker use the private path when the feature flag is enabled. The Messages screen disables the picker's preliminary Cloudinary upload and sends the downloaded file through the private uploader. When the feature flag is off, the existing Cloudinary compatibility path is used. A document object supplied without its downloaded file still follows its prior external URL path. Existing Cloudinary and public R2 chat attachments are unchanged. Cloudinary remains the platform's public-media provider; only new private chat uploads are routed to the separate private R2 bucket while this feature is enabled. A separate per-asset Cloudinary authenticated-delivery migration is required before claiming that every historical Cloudinary chat attachment is private.
 
 ### Verification status
 
