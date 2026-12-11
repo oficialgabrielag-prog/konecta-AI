@@ -3,10 +3,15 @@
     "AllowedOrigins": [
       "https://konectaangola.online",
       "https://www.konectaangola.online",
-      "https://progs-projects.vercel.app",
-      "https://konectaao-lhw2qrw0n-oficialgabrielag-progs-projects.vercel.app",
+      "https://konectaao-ixr9k9ak9-oficialgabrielag-progs-projects.vercel.app",
       "https://konectaao-git-cybershiel-0cddb4-oficialgabrielag-progs-projects.vercel.app",
-      "http://localhost:3000"
+      "https://konectaao-1enu2oug3-oficialgabrielag-progs-projects.vercel.app",
+      "https://konectaao-m8ghnay75-oficialgabrielag-progs-projects.vercel.app",
+      "https://konectaao-lhw2qrw0n-oficialgabrielag-progs-projects.vercel.app",
+      "https://progs-projects.vercel.app",
+      "http://localhost:3000",
+      "https://konectaao-is2ze3qgo-oficialgabrielag-progs-projects.vercel.app",
+      "https://konectaao-git-fix-privat-43e7d9-oficialgabrielag-progs-projects.vercel.app"
     ],
     "AllowedMethods": [
       "GET",
