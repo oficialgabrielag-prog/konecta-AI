@@ -73,6 +73,20 @@ test('validates MIME types and limits before signing uploads', () => {
     sizeBytes: 1024,
   }).valid, true);
   assert.equal(validatePrivateChatUpload({
+    contentType: 'image/png',
+    sizeBytes: 1024,
+  }).valid, true);
+  assert.equal(validatePrivateChatUpload({
+    contentType: 'image/webp',
+    sizeBytes: 1024,
+  }).valid, true);
+  const voiceNote = validatePrivateChatUpload({
+    contentType: 'audio/webm',
+    sizeBytes: 2 * 1024 * 1024,
+  });
+  assert.equal(voiceNote.valid, true);
+  assert.equal(voiceNote.extension, 'webm');
+  assert.equal(validatePrivateChatUpload({
     contentType: 'application/vnd.oasis.opendocument.text',
     sizeBytes: 1024,
   }).valid, true);
