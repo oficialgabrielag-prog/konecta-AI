@@ -1,6 +1,6 @@
 # KONECTA CyberShield — Private chat media hardening
 
-Status: design checkpoint on an isolated branch. No production resources are changed by this document.
+Status: isolated branch implementation in progress. A dedicated private R2 bucket has now been provisioned and its public r2.dev endpoint remains disabled. Application secrets, feature activation, legacy migration, and deployment remain pending.
 
 ## Confirmed code-path findings
 
@@ -33,7 +33,7 @@ Inspect the deployed `messages` schema, existing constraints, triggers, indexes,
 ## Safe rollout sequence
 
 - Phase A — code-only: implement the isolated private-bucket path, authorization endpoint, client retrieval adapter, and automated tests behind a disabled feature flag.
-- Phase B — non-production verification: provision a separate private bucket and staging secrets; verify uploads, downloads, expiry, authorization, range requests, and rollback.
+- Phase B — non-production verification: a separate private bucket (`konecta-chat-private`) has been created in WEUR Standard storage. Its managed `r2.dev` endpoint is verified disabled; no public custom domain is configured. Bucket CORS is restricted to `https://konectaangola.online` and `https://www.konectaangola.online` for `PUT` with `Content-Type`. Staging secrets and application-side upload/download verification are still pending.
 - Phase C — canary: enable only for newly uploaded chat attachments; keep legacy URLs readable during a controlled transition.
 - Phase D — migration: inventory legacy objects and references; copy with size/checksum verification; update references in idempotent batches; retain rollback data.
 - Phase E — cleanup: remove old public copies only after explicit approval and verified backups. Never bulk-delete or bulk-private existing media as part of rollout.
@@ -56,7 +56,7 @@ Inspect the deployed `messages` schema, existing constraints, triggers, indexes,
 - Do not change existing Cloudinary presets globally.
 - Do not rewrite production RLS policies or privileged functions in bulk.
 - Do not expose service-role, R2 secret, Cloudinary API secret, or signing keys to browser code, logs, commits, or client-visible errors.
-- Do not deploy, alter production bucket settings, run migrations, migrate files, or delete legacy objects without a separate explicit approval.
+- Do not deploy, enable the feature flag, run migrations, migrate files, or delete legacy objects without separate explicit approval. The private bucket and its narrowly scoped CORS rule were created under the user's explicit authorization.
 
 
 ## Implemented on the isolated branch
@@ -82,7 +82,7 @@ Set these as server-side Vercel environment variables only. Never use `VITE_*` n
 - `CHAT_PRIVATE_R2_SECRET_ACCESS_KEY`
 - Optional: `CHAT_PRIVATE_R2_REGION=auto`. The HTTPS endpoint is derived from the account ID and pinned to the Cloudflare R2 API host.
 
-Create a bucket dedicated to private chat files. Keep public access disabled: no `r2.dev` endpoint and no public custom domain. Use an R2 token scoped to this private bucket with object read/write access only. Configure the bucket CORS policy from `cloudflare/r2-worker/private-chat-bucket-cors.json` before browser uploads are enabled.
+The dedicated bucket `konecta-chat-private` exists. Its managed `r2.dev` endpoint is disabled and it has no public custom domain. CORS permits only browser `PUT` uploads from the two KONECTA production origins with `Content-Type`. Next, create an R2 token scoped only to this bucket with object read/write access; store its access key and secret only in Vercel server-side environment variables. Do not use account-wide credentials or expose either value to browser code.
 
 ### Compatibility boundary still requiring work
 
