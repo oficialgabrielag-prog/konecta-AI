@@ -634,7 +634,10 @@ export const Messages: React.FC<MessagesProps> = ({
         let audioReference: string | undefined = privateReference || undefined;
         if (!audioReference) {
           const uploadRes = await uploadMediaToCloudinary(audioFile, undefined, { kind: 'chat', userId: user?.id });
-          audioReference = uploadRes.secure_url;
+          audioReference = typeof uploadRes?.secure_url === 'string' ? uploadRes.secure_url : undefined;
+        }
+        if (!audioReference || !/^https:\/\//i.test(audioReference) && !audioReference.startsWith('konecta-private-chat:v1:')) {
+          throw new Error('O áudio não foi guardado num endereço permanente. A mensagem não foi enviada; tenta novamente.');
         }
         const res = await d1Client.messages.sendMessage(
           selectedConv.id,
