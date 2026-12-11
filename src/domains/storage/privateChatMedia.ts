@@ -153,16 +153,33 @@ export function getPrivateChatR2Config(
   const accessKeyId = String(env.CHAT_PRIVATE_R2_ACCESS_KEY_ID || '').trim();
   const secretAccessKey = String(env.CHAT_PRIVATE_R2_SECRET_ACCESS_KEY || '').trim();
 
-  if (!bucketName || !accountId || !accessKeyId || !secretAccessKey) return null;
+  if (
+    !bucketName ||
+    !/^[a-f0-9]{32}$/i.test(accountId) ||
+    !accessKeyId ||
+    !secretAccessKey
+  ) return null;
 
-  const publicBucketName = getR2Config(env).bucketName;
-  if (bucketName === publicBucketName) return null;
+  const publicConfig = getR2Config(env);
+  if (
+    accountId.toLowerCase() === publicConfig.accountId.toLowerCase() &&
+    bucketName === publicConfig.bucketName
+  ) return null;
 
+  const privateBucketId = String(env.CHAT_PRIVATE_R2_BUCKET_ID || '').trim();
+  if (
+    privateBucketId &&
+    accountId.toLowerCase() === publicConfig.accountId.toLowerCase() &&
+    privateBucketId === publicConfig.bucketId
+  ) return null;
+
+  // Use only the canonical HTTPS endpoint for the account; do not accept a
+  // caller-controlled host that could receive signed S3 requests.
   const config = getR2Config({
     R2_ACCOUNT_ID: accountId,
     R2_BUCKET_NAME: bucketName,
-    R2_BUCKET_ID: String(env.CHAT_PRIVATE_R2_BUCKET_ID || ''),
-    R2_ENDPOINT: String(env.CHAT_PRIVATE_R2_ENDPOINT || `https://${accountId}.r2.cloudflarestorage.com`),
+    R2_BUCKET_ID: privateBucketId,
+    R2_ENDPOINT: `https://${accountId}.r2.cloudflarestorage.com`,
     R2_ACCESS_KEY_ID: accessKeyId,
     R2_SECRET_ACCESS_KEY: secretAccessKey,
     R2_REGION: String(env.CHAT_PRIVATE_R2_REGION || 'auto'),
@@ -170,6 +187,14 @@ export function getPrivateChatR2Config(
     R2_WORKER_URL: '',
   } as NodeJS.ProcessEnv);
 
-  if (!config.configured || config.bucketName === publicBucketName) return null;
-  return { ...config, publicBaseUrl: '', workerUrl: '' };
+  if (
+    !config.configured ||
+    config.bucketName === publicConfig.bucketName && config.accountId === publicConfig.accountId
+  ) return null;
+  return {
+    ...config,
+    bucketId: privateBucketId,
+    publicBaseUrl: '',
+    workerUrl: '',
+  };
 }
