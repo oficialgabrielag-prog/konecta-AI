@@ -32,6 +32,7 @@ import {
   buildR2ObjectKey,
   createR2PresignedUrl,
   deleteHealthcheckObjectFromR2,
+  deleteObjectFromR2,
   fetchObjectFromR2,
   getR2Config,
   headObjectInR2,
@@ -2310,7 +2311,7 @@ app.post('/api/private-chat-media/upload', async (req, res) => {
       method: 'PUT',
       objectKey,
       contentType: validation.normalizedMime,
-      expiresSec: 300,
+      expiresSec: 60,
       config,
     });
 
@@ -2357,6 +2358,16 @@ app.post('/api/private-chat-media/complete', async (req, res) => {
     if (!head.exists) {
       const status = head.status === 404 ? 409 : 503;
       return res.status(status).setHeader('Cache-Control', 'no-store').json({ error: 'O envio do ficheiro ainda não foi confirmado.' });
+    }
+
+    const actualValidation = validatePrivateChatUpload({
+      contentType: String(head.contentType || ''),
+      sizeBytes: head.contentLength,
+    });
+    const actualExtension = objectKey.slice(objectKey.lastIndexOf('.') + 1).toLowerCase();
+    if (!actualValidation.valid || actualValidation.extension !== actualExtension) {
+      await deleteObjectFromR2({ objectKey, config }).catch(() => ({ ok: false, status: 500 }));
+      return res.status(413).setHeader('Cache-Control', 'no-store').json({ error: 'O ficheiro enviado excede os limites ou não corresponde ao tipo autorizado.' });
     }
 
     res.setHeader('Cache-Control', 'no-store');
