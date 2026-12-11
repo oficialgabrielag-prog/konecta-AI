@@ -2,13 +2,23 @@
   {
     "AllowedOrigins": [
       "https://konectaangola.online",
-      "https://www.konectaangola.online"
+      "https://www.konectaangola.online",
+      "https://progs-projects.vercel.app",
+      "https://konectaao-lhw2qrw0n-oficialgabrielag-progs-projects.vercel.app",
+      "https://konectaao-git-cybershiel-0cddb4-oficialgabrielag-progs-projects.vercel.app",
+      "http://localhost:3000"
     ],
     "AllowedMethods": [
-      "PUT"
+      "GET",
+      "PUT",
+      "POST",
+      "HEAD"
     ],
     "AllowedHeaders": [
-      "Content-Type"
+      "*"
+    ],
+    "ExposeHeaders": [
+      "ETag"
     ],
     "MaxAgeSeconds": 1800
   }
