@@ -55,3 +55,37 @@ Inspect the deployed `messages` schema, existing constraints, triggers, indexes,
 - Do not rewrite production RLS policies or privileged functions in bulk.
 - Do not expose service-role, R2 secret, Cloudinary API secret, or signing keys to browser code, logs, commits, or client-visible errors.
 - Do not deploy, alter production bucket settings, run migrations, migrate files, or delete legacy objects without a separate explicit approval.
+
+
+## Implemented on the isolated branch
+
+The current branch now contains:
+- Server-only private R2 configuration using separate `CHAT_PRIVATE_R2_*` environment variables. It rejects the configured public media bucket rather than silently reusing it.
+- A feature-flagged upload authorization route that validates the Supabase session, conversation membership, MIME type, and file size before signing a short-lived PUT request.
+- An upload-completion route that checks the uploaded object exists in the private bucket.
+- A message-ID-based delivery route that re-reads the message, checks current conversation membership and message expiry, verifies that the object key belongs to that conversation and sender, and only then issues a short-lived GET URL.
+- Client integration for newly selected chat files and voice notes. The chat UI resolves private references by message ID and does not put signed GET URLs in the database.
+- Unit tests for private key scoping, opaque references, and upload validation.
+
+The feature remains **off by default**. The status endpoint reports only `enabled` and `ready`; it does not disclose bucket names or credentials. When the feature flag is off, existing Cloudinary uploads remain the compatibility path. When the flag is on but private storage is not ready, uploads fail closed instead of falling back to a public provider.
+
+### Server environment required before enabling
+
+Set these as server-side Vercel environment variables only. Never use `VITE_*` names for these values.
+
+- `KONECTA_PRIVATE_CHAT_MEDIA_ENABLED=true`
+- `CHAT_PRIVATE_R2_ACCOUNT_ID`
+- `CHAT_PRIVATE_R2_BUCKET_NAME` — a newly created bucket, distinct from the public media bucket
+- `CHAT_PRIVATE_R2_ACCESS_KEY_ID`
+- `CHAT_PRIVATE_R2_SECRET_ACCESS_KEY`
+- Optional: `CHAT_PRIVATE_R2_REGION=auto` and `CHAT_PRIVATE_R2_ENDPOINT`
+
+Create a bucket dedicated to private chat files. Keep public access disabled: no `r2.dev` endpoint and no public custom domain. Use an R2 token scoped to this private bucket with object read/write access only. Configure the bucket CORS policy from `cloudflare/r2-worker/private-chat-bucket-cors.json` before browser uploads are enabled.
+
+### Compatibility boundary still requiring work
+
+Files uploaded through the regular chat file picker and new voice notes use the private path when the feature flag is enabled. Documents selected through the Google Drive picker still use their existing Google Drive/Cloudinary URL path; these are not migrated or made private by this branch. Existing Cloudinary and public R2 chat attachments are also unchanged. A separate migration and Cloudinary authenticated-delivery phase is required before claiming that every historical or externally selected chat attachment is private.
+
+### Verification status
+
+The branch contains unit tests, but a full repository TypeScript build, test run, deployed-bucket CORS check, staging upload/download test, and end-to-end audio/video Range test have not yet been executed. Do not enable the feature in production until those checks pass.
