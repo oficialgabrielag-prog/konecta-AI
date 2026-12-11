@@ -20,7 +20,7 @@ New direct-message attachments must not be retrievable merely by knowing a perma
 2. Give the Worker/server a separate private-bucket binding and credentials scoped only to the operations it needs. Keep all secrets server-side.
 3. Store an opaque storage reference and provider metadata for new chat attachments. Never treat a client-supplied object key or URL as proof of authorization.
 4. Authenticate the requester with Supabase Auth. Resolve the message by message ID on the server, then verify that the requester is a current member of that message's conversation and that the message/attachment has not expired.
-5. Only after authorization, issue a short-lived signed GET URL or proxy the object through an authenticated endpoint. Use private/no-store cache headers. Support byte-range requests for audio and video.
+5. Only after authorization, issue a short-lived signed GET URL or proxy the object through an authenticated endpoint. The signed URL lifetime must not exceed the message expiry. Use private/no-store cache headers. Support byte-range requests for audio and video.
 6. Update the chat client to request media access by message ID, not by arbitrary object key. Preserve existing messages and legacy media while the migration is planned.
 7. Treat Cloudinary chat uploads as legacy/public until a server-authorized delivery strategy is configured and tested. Do not change global Cloudinary presets because they may also serve public posts, profile media, videos, books, and other platform content.
 
@@ -88,4 +88,4 @@ Files uploaded through the regular chat file picker, new voice notes, and files 
 
 ### Verification status
 
-The chat UI refreshes a short-lived signed GET URL after a media element reports a playback/load error. This covers expired links during normal retries, but still needs browser testing on long-running audio/video sessions. The branch contains unit tests, but a full repository TypeScript build, test run, deployed-bucket CORS check, staging upload/download test, and end-to-end audio/video Range test have not yet been executed. Do not enable the feature in production until those checks pass.
+The chat UI refreshes a short-lived signed GET URL after a media element reports a playback/load error, clears resolved URLs when the account changes, and the server caps signed-link lifetime at the message's remaining lifetime. This still needs browser testing on long-running audio/video sessions. The branch contains unit tests, but a full repository TypeScript build, test run, deployed-bucket CORS check, staging upload/download test, and end-to-end audio/video Range test have not yet been executed. Do not enable the feature in production until those checks pass.
