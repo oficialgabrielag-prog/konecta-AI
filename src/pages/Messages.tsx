@@ -1503,6 +1503,11 @@ function renderGroupedMessages(
         const isPrivateMedia = isPrivateChatMediaUrlReference(mediaReference);
         const mediaUrl = isPrivateMedia ? resolvedPrivateMediaUrls[m.id] : mediaReference;
         const privateMediaLoadError = Boolean(privateMediaLoadErrors[m.id]);
+        const messageType = (m as any).message_type;
+        const isAudioAttachment = messageType === 'audio' || isVoiceNote ||
+          (messageType !== 'video' && Boolean(
+            typeof mediaReference === 'string' && /\.(mp3|wav|ogg|m4a|aac|flac|webm)$/i.test(mediaReference)
+          ));
         const isDocument = (m as any).message_type === 'document' || 
           Boolean(mediaReference && (
             mediaReference.match(/\.(pdf|docx?|xlsx?|pptx?|txt|csv|odt|epub)(\?.*)?$/i) ||
@@ -1532,7 +1537,7 @@ function renderGroupedMessages(
               )}
               {mediaUrl && (
                 <div className="mb-2 rounded-xl overflow-hidden">
-                  {isVoiceNote || mediaUrl.match(/\.(mp3|wav|ogg|m4a|webm)$/i) ? (
+                  {isAudioAttachment ? (
                     <div className="p-1 bg-black/10 rounded-xl">
                       <ModernAudioPlayer
                         key={mediaUrl}
