@@ -4744,6 +4744,11 @@ export const d1Client: any = {
       if (!user) return { data: null, error: { message: 'Não autenticado' } };
 
       const trimmedContent = (content || '').trim();
+      // Browser blob/data URLs are temporary and cannot be opened by the recipient.
+      // Never persist them as message attachments; require a durable storage reference.
+      if (mediaUrl && /^(?:blob:|data:)/i.test(mediaUrl.trim())) {
+        return { data: null, error: { message: 'O anexo ainda não foi guardado. Envia novamente para concluir o upload.' } };
+      }
       let determinedType = messageType;
       if (!determinedType) {
         if (mediaUrl) {
