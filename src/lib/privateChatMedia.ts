@@ -1,5 +1,5 @@
 import { supabase } from './supabaseClient';
-import { PRIVATE_CHAT_MEDIA_REF_PREFIX, isPrivateChatMediaReference } from '../domains/storage/privateChatMedia';
+import { isPrivateChatMediaReference } from '../domains/storage/privateChatMedia';
 
 interface PrivateChatMediaStatus {
   enabled: boolean;
@@ -124,6 +124,5 @@ export async function getAuthorizedPrivateChatMediaUrl(messageId: string): Promi
 }
 
 export function isPrivateChatMediaUrlReference(value: unknown): boolean {
-  return isPrivateChatMediaReference(value) ||
-    (typeof value === 'string' && value.startsWith(PRIVATE_CHAT_MEDIA_REF_PREFIX));
+  return isPrivateChatMediaReference(value);
 }
