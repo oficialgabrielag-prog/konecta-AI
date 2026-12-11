@@ -453,7 +453,16 @@ export const Messages: React.FC<MessagesProps> = ({
         list = list.filter(m => new Date(m.created_at) > cutoff);
       }
 
-      setMessages(list);
+      setMessages((previous) => {
+        // Keep failed optimistic sends visible until the user retries or dismisses them.
+        const failedLocal = previous.filter((message) =>
+          message.conversation_id === convId &&
+          message.status === 'failed' &&
+          String(message.id).startsWith('temp-') &&
+          !list.some((saved) => saved.id === message.id)
+        );
+        return [...list, ...failedLocal];
+      });
     } catch (err: any) {
       if (!background) console.error('Erro ao carregar mensagens:', err?.message || err);
     }
@@ -549,9 +558,10 @@ export const Messages: React.FC<MessagesProps> = ({
       setMessages(prev => prev.map(m => m.id === tempId ? confirmedMsg : m));
       fetchConversations();
     } catch (err: any) {
-      console.error('Erro ao enviar mensagem:', err?.message || err);
-      // Mark as failed instead of alert
+      const reason = err?.message || 'Falha desconhecida no envio.';
+      console.error('Erro ao enviar mensagem/anexo:', err);
       setMessages(prev => prev.map(m => m.id === tempId ? { ...m, status: 'failed' } : m));
+      showToast(`Não foi possível enviar. ${reason}`, 'error');
     } finally {
       setSending(false);
     }
@@ -646,14 +656,17 @@ export const Messages: React.FC<MessagesProps> = ({
           disappearingHours || undefined,
           'audio'
         );
-        if (res.data?.data) {
-          const confirmed = { ...res.data.data, status: 'sent' as const };
-          setMessages(prev => prev.map(m => m.id === tempId ? confirmed : m));
+        if (res.error || !res.data?.data) {
+          throw new Error(res.error?.message || 'O servidor não confirmou o envio da nota de voz.');
         }
+        const confirmed = { ...res.data.data, status: 'sent' as const };
+        setMessages(prev => prev.map(m => m.id === tempId ? confirmed : m));
         fetchConversations();
       } catch (err: any) {
+        const reason = err?.message || 'Falha desconhecida no envio do áudio.';
         console.error('Erro ao enviar nota de voz:', err);
         setMessages(prev => prev.map(m => m.id === tempId ? { ...m, status: 'failed' } : m));
+        showToast(`Não foi possível enviar o áudio. ${reason}`, 'error');
       } finally {
         setSending(false);
       }
