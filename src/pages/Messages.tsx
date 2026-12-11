@@ -1117,7 +1117,17 @@ export const Messages: React.FC<MessagesProps> = ({
                     <p>{t('messages.empty_conv')}</p>
                   </div>
                 ) : (
-                  renderGroupedMessages(t, messages, user.id, otherLastReadAt, handleRetryMessage)
+                  renderGroupedMessages(
+                    t,
+                    messages,
+                    user.id,
+                    otherLastReadAt,
+                    handleRetryMessage,
+                    resolvedPrivateMediaUrls,
+                    privateMediaResolvedForUser,
+                    privateMediaLoadErrors,
+                    refreshPrivateMediaUrl
+                  )
                 )}
                 <div ref={messagesEndRef} />
               </div>
@@ -1463,10 +1473,14 @@ function getAvatarBgColor(id: string): string {
 // Helper: Render grouped messages by day and sender
 function renderGroupedMessages(
   t: any,
-  messages: Message[], 
-  currentUserId: string, 
-  otherLastReadAt?: string,
-  onRetry?: (m: Message) => void
+  messages: Message[],
+  currentUserId: string,
+  otherLastReadAt: string | undefined,
+  onRetry: ((m: Message) => void) | undefined,
+  resolvedPrivateMediaUrls: Record<string, string>,
+  privateMediaResolvedForUser: string | null,
+  privateMediaLoadErrors: Record<string, boolean>,
+  refreshPrivateMediaUrl: (messageId: string) => Promise<void>
 ) {
   const groups: { dayLabel: string; msgs: Message[] }[] = [];
 
@@ -1515,7 +1529,7 @@ function renderGroupedMessages(
         const mediaReference = (m as any).media_url || m.attachment_url;
         const isPrivateMedia = isPrivateChatMediaUrlReference(mediaReference);
         const mediaUrl = isPrivateMedia
-          ? (privateMediaResolvedForUser === user?.id ? resolvedPrivateMediaUrls[m.id] : undefined)
+          ? (privateMediaResolvedForUser === currentUserId ? resolvedPrivateMediaUrls[m.id] : undefined)
           : mediaReference;
         const privateMediaLoadError = Boolean(privateMediaLoadErrors[m.id]);
         const messageType = (m as any).message_type;
