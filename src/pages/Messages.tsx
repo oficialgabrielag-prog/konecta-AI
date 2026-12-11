@@ -81,6 +81,7 @@ export const Messages: React.FC<MessagesProps> = ({
   const [selectedConv, setSelectedConv] = useState<Conversation | null>(null);
   const [messages, setMessages] = useState<Message[]>([]);
   const [resolvedPrivateMediaUrls, setResolvedPrivateMediaUrls] = useState<Record<string, string>>({});
+  const [privateMediaResolvedForUser, setPrivateMediaResolvedForUser] = useState<string | null>(user?.id || null);
   const [privateMediaLoadErrors, setPrivateMediaLoadErrors] = useState<Record<string, boolean>>({});
   const resolvingPrivateMediaRef = useRef<Set<string>>(new Set());
   const [newMessage, setNewMessage] = useState('');
@@ -138,6 +139,13 @@ export const Messages: React.FC<MessagesProps> = ({
   useEffect(() => {
     selectedConvRef.current = selectedConv;
   }, [selectedConv]);
+
+  useEffect(() => {
+    resolvingPrivateMediaRef.current.clear();
+    setResolvedPrivateMediaUrls({});
+    setPrivateMediaLoadErrors({});
+    setPrivateMediaResolvedForUser(user?.id || null);
+  }, [user?.id]);
 
   useEffect(() => {
     let active = true;
@@ -1501,7 +1509,9 @@ function renderGroupedMessages(
         const isVoiceNote = (m.content || m.body || '').toLowerCase().includes('nota de voz');
         const mediaReference = (m as any).media_url || m.attachment_url;
         const isPrivateMedia = isPrivateChatMediaUrlReference(mediaReference);
-        const mediaUrl = isPrivateMedia ? resolvedPrivateMediaUrls[m.id] : mediaReference;
+        const mediaUrl = isPrivateMedia
+          ? (privateMediaResolvedForUser === user?.id ? resolvedPrivateMediaUrls[m.id] : undefined)
+          : mediaReference;
         const privateMediaLoadError = Boolean(privateMediaLoadErrors[m.id]);
         const messageType = (m as any).message_type;
         const isAudioAttachment = messageType === 'audio' || isVoiceNote ||
