@@ -7,6 +7,7 @@ import { Conversation, Message, Profile } from '../types';
 import { KonectaRealtimeService } from '../lib/realtime';
 import { uploadMediaToCloudinary, cldVideo, cldVideoPoster, cldVideoOriginalFallback } from '../lib/cloudinary';
 import { ModernAudioPlayer } from '../components/ModernAudioPlayer';
+import { getAuthorizedPrivateChatMediaUrl, isPrivateChatMediaUrlReference, uploadPrivateChatAttachment } from '../lib/privateChatMedia';
 import { KonectaCallManager } from '../components/KonectaCallManager';
 import { StoryRingAvatar } from '../components/StoryRingAvatar';
 import { useT } from '../context/LanguageContext';
@@ -36,6 +37,30 @@ import {
   Video
 } from 'lucide-react';
 
+function getChatAttachmentMessageType(file: File): 'image' | 'video' | 'audio' | 'document' {
+  const mime = String(file.type || '').toLowerCase();
+  const name = String(file.name || '').toLowerCase();
+  if (mime.startsWith('video/') || /\.(mp4|mov|m4v|mkv|webm|3gp)$/i.test(name)) return 'video';
+  if (mime.startsWith('audio/') || /\.(mp3|wav|m4a|aac|flac|ogg)$/i.test(name)) return 'audio';
+  if (
+    mime === 'application/pdf' ||
+    mime.includes('wordprocessingml') ||
+    mime === 'application/msword' ||
+    mime.includes('spreadsheetml') ||
+    mime === 'application/vnd.ms-excel' ||
+    mime.includes('presentationml') ||
+    mime === 'application/vnd.ms-powerpoint' ||
+    mime.includes('opendocument') ||
+    mime === 'application/epub+zip' ||
+    mime === 'application/rtf' ||
+    mime === 'text/rtf' ||
+    mime === 'text/plain' ||
+    mime === 'text/csv' ||
+    /\.(pdf|docx?|xlsx?|pptx?|odt|ods|odp|epub|rtf|txt|csv)$/i.test(name)
+  ) return 'document';
+  return 'image';
+}
+
 interface MessagesProps {
   user: any;
   onOpenAuth: () => void;
@@ -60,6 +85,10 @@ export const Messages: React.FC<MessagesProps> = ({
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [selectedConv, setSelectedConv] = useState<Conversation | null>(null);
   const [messages, setMessages] = useState<Message[]>([]);
+  const [resolvedPrivateMediaUrls, setResolvedPrivateMediaUrls] = useState<Record<string, string>>({});
+  const [privateMediaResolvedForUser, setPrivateMediaResolvedForUser] = useState<string | null>(user?.id || null);
+  const [privateMediaLoadErrors, setPrivateMediaLoadErrors] = useState<Record<string, boolean>>({});
+  const resolvingPrivateMediaRef = useRef<Set<string>>(new Set());
   const [newMessage, setNewMessage] = useState('');
   const [loading, setLoading] = useState(true);
   const [sending, setSending] = useState(false);
@@ -115,6 +144,44 @@ export const Messages: React.FC<MessagesProps> = ({
   useEffect(() => {
     selectedConvRef.current = selectedConv;
   }, [selectedConv]);
+
+  useEffect(() => {
+    resolvingPrivateMediaRef.current.clear();
+    setResolvedPrivateMediaUrls({});
+    setPrivateMediaLoadErrors({});
+    setPrivateMediaResolvedForUser(user?.id || null);
+  }, [user?.id]);
+
+  useEffect(() => {
+    let active = true;
+    const pending = messages.filter((message) => {
+      const mediaRef = (message as any).media_url || message.attachment_url;
+      return Boolean(
+        message.id &&
+        !String(message.id).startsWith('temp-') &&
+        isPrivateChatMediaUrlReference(mediaRef) &&
+        !resolvedPrivateMediaUrls[message.id] &&
+        !privateMediaLoadErrors[message.id] &&
+        !resolvingPrivateMediaRef.current.has(message.id)
+      );
+    });
+
+    pending.forEach((message) => resolvingPrivateMediaRef.current.add(message.id));
+    void Promise.all(pending.map(async (message) => {
+      try {
+        const url = await getAuthorizedPrivateChatMediaUrl(message.id);
+        if (active) setResolvedPrivateMediaUrls((current) => ({ ...current, [message.id]: url }));
+      } catch {
+        if (active) setPrivateMediaLoadErrors((current) => ({ ...current, [message.id]: true }));
+      } finally {
+        resolvingPrivateMediaRef.current.delete(message.id);
+      }
+    }));
+
+    return () => {
+      active = false;
+    };
+  }, [messages, resolvedPrivateMediaUrls, privateMediaLoadErrors, user?.id]);
 
   useEffect(() => {
     if (!user) return;
@@ -294,6 +361,20 @@ export const Messages: React.FC<MessagesProps> = ({
     scrollToBottom();
   }, [messages]);
 
+  const refreshPrivateMediaUrl = async (messageId: string) => {
+    try {
+      const url = await getAuthorizedPrivateChatMediaUrl(messageId);
+      setResolvedPrivateMediaUrls((current) => ({ ...current, [messageId]: url }));
+      setPrivateMediaLoadErrors((current) => {
+        const next = { ...current };
+        delete next[messageId];
+        return next;
+      });
+    } catch {
+      setPrivateMediaLoadErrors((current) => ({ ...current, [messageId]: true }));
+    }
+  };
+
   const scrollToBottom = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   };
@@ -372,7 +453,16 @@ export const Messages: React.FC<MessagesProps> = ({
         list = list.filter(m => new Date(m.created_at) > cutoff);
       }
 
-      setMessages(list);
+      setMessages((previous) => {
+        // Keep failed optimistic sends visible until the user retries or dismisses them.
+        const failedLocal = previous.filter((message) =>
+          message.conversation_id === convId &&
+          message.status === 'failed' &&
+          String(message.id).startsWith('temp-') &&
+          !list.some((saved) => saved.id === message.id)
+        );
+        return [...list, ...failedLocal];
+      });
     } catch (err: any) {
       if (!background) console.error('Erro ao carregar mensagens:', err?.message || err);
     }
@@ -408,9 +498,9 @@ export const Messages: React.FC<MessagesProps> = ({
       sender_id: user.id,
       content: contentText || defaultBody,
       body: contentText || defaultBody,
-      attachment_url: currentDoc ? (currentDoc.cloudinaryUrl || currentDoc.driveUrl) : previewUrl || undefined,
-      media_url: currentDoc ? (currentDoc.cloudinaryUrl || currentDoc.driveUrl) : previewUrl || undefined,
-      message_type: currentDoc ? 'document' : currentFile ? (currentFile.type.startsWith('video/') ? 'video' : 'image') : 'text',
+      attachment_url: currentDoc ? (currentDoc.cloudinaryUrl || (currentDoc.file ? undefined : currentDoc.driveUrl)) : previewUrl || undefined,
+      media_url: currentDoc ? (currentDoc.cloudinaryUrl || (currentDoc.file ? undefined : currentDoc.driveUrl)) : previewUrl || undefined,
+      message_type: currentDoc ? 'document' : currentFile ? getChatAttachmentMessageType(currentFile) : 'text',
       status: 'sending',
       created_at: new Date().toISOString()
     };
@@ -422,10 +512,29 @@ export const Messages: React.FC<MessagesProps> = ({
       let mediaUrl: string | undefined = undefined;
 
       if (currentDoc) {
-        mediaUrl = currentDoc.cloudinaryUrl || currentDoc.driveUrl;
+        if (currentDoc.file) {
+          const privateReference = await uploadPrivateChatAttachment(currentDoc.file, selectedConv.id);
+          if (privateReference) {
+            mediaUrl = privateReference;
+          } else {
+            const uploadRes = await uploadMediaToCloudinary(currentDoc.file, undefined, {
+              kind: 'document',
+              userId: user?.id,
+              alt: currentDoc.name,
+            });
+            mediaUrl = uploadRes.secure_url;
+          }
+        } else {
+          mediaUrl = currentDoc.cloudinaryUrl || currentDoc.driveUrl;
+        }
       } else if (currentFile) {
-        const uploadRes = await uploadMediaToCloudinary(currentFile, undefined, { kind: 'chat', userId: user?.id });
-        mediaUrl = uploadRes.secure_url;
+        const privateReference = await uploadPrivateChatAttachment(currentFile, selectedConv.id);
+        if (privateReference) {
+          mediaUrl = privateReference;
+        } else {
+          const uploadRes = await uploadMediaToCloudinary(currentFile, undefined, { kind: 'chat', userId: user?.id });
+          mediaUrl = uploadRes.secure_url;
+        }
       }
 
       const bodyText = contentText || defaultBody;
@@ -434,7 +543,7 @@ export const Messages: React.FC<MessagesProps> = ({
         bodyText, 
         mediaUrl, 
         disappearingHours || undefined,
-        currentDoc ? 'document' : undefined
+        currentDoc ? 'document' : currentFile ? getChatAttachmentMessageType(currentFile) : undefined
       );
       
       if (res.error || !res.data?.data) {
@@ -449,9 +558,10 @@ export const Messages: React.FC<MessagesProps> = ({
       setMessages(prev => prev.map(m => m.id === tempId ? confirmedMsg : m));
       fetchConversations();
     } catch (err: any) {
-      console.error('Erro ao enviar mensagem:', err?.message || err);
-      // Mark as failed instead of alert
+      const reason = err?.message || 'Falha desconhecida no envio.';
+      console.error('Erro ao enviar mensagem/anexo:', err);
       setMessages(prev => prev.map(m => m.id === tempId ? { ...m, status: 'failed' } : m));
+      showToast(`Não foi possível enviar. ${reason}`, 'error');
     } finally {
       setSending(false);
     }
@@ -530,16 +640,33 @@ export const Messages: React.FC<MessagesProps> = ({
       setSending(true);
 
       try {
-        const uploadRes = await uploadMediaToCloudinary(audioFile, undefined, { kind: 'chat', userId: user?.id });
-        const res = await d1Client.messages.sendMessage(selectedConv.id, t('messages.voice_note'), uploadRes.secure_url, disappearingHours || undefined);
-        if (res.data?.data) {
-          const confirmed = { ...res.data.data, status: 'sent' as const };
-          setMessages(prev => prev.map(m => m.id === tempId ? confirmed : m));
+        const privateReference = await uploadPrivateChatAttachment(audioFile, selectedConv.id);
+        let audioReference: string | undefined = privateReference || undefined;
+        if (!audioReference) {
+          const uploadRes = await uploadMediaToCloudinary(audioFile, undefined, { kind: 'chat', userId: user?.id });
+          audioReference = typeof uploadRes?.secure_url === 'string' ? uploadRes.secure_url : undefined;
         }
+        if (!audioReference || !/^https:\/\//i.test(audioReference) && !audioReference.startsWith('konecta-private-chat:v1:')) {
+          throw new Error('O áudio não foi guardado num endereço permanente. A mensagem não foi enviada; tenta novamente.');
+        }
+        const res = await d1Client.messages.sendMessage(
+          selectedConv.id,
+          t('messages.voice_note'),
+          audioReference,
+          disappearingHours || undefined,
+          'audio'
+        );
+        if (res.error || !res.data?.data) {
+          throw new Error(res.error?.message || 'O servidor não confirmou o envio da nota de voz.');
+        }
+        const confirmed = { ...res.data.data, status: 'sent' as const };
+        setMessages(prev => prev.map(m => m.id === tempId ? confirmed : m));
         fetchConversations();
       } catch (err: any) {
+        const reason = err?.message || 'Falha desconhecida no envio do áudio.';
         console.error('Erro ao enviar nota de voz:', err);
         setMessages(prev => prev.map(m => m.id === tempId ? { ...m, status: 'failed' } : m));
+        showToast(`Não foi possível enviar o áudio. ${reason}`, 'error');
       } finally {
         setSending(false);
       }
@@ -1006,7 +1133,17 @@ export const Messages: React.FC<MessagesProps> = ({
                     <p>{t('messages.empty_conv')}</p>
                   </div>
                 ) : (
-                  renderGroupedMessages(t, messages, user.id, otherLastReadAt, handleRetryMessage)
+                  renderGroupedMessages(
+                    t,
+                    messages,
+                    user.id,
+                    otherLastReadAt,
+                    handleRetryMessage,
+                    resolvedPrivateMediaUrls,
+                    privateMediaResolvedForUser,
+                    privateMediaLoadErrors,
+                    refreshPrivateMediaUrl
+                  )
                 )}
                 <div ref={messagesEndRef} />
               </div>
@@ -1165,6 +1302,7 @@ export const Messages: React.FC<MessagesProps> = ({
                 isOpen={showDriveModal}
                 onClose={() => setShowDriveModal(false)}
                 title="Enviar Documento do Google Drive"
+                uploadToCloudinaryDirectly={false}
                 onSelectDocument={(doc) => {
                   setAttachedFile(null);
                   if (attachedPreview) URL.revokeObjectURL(attachedPreview);
@@ -1351,10 +1489,14 @@ function getAvatarBgColor(id: string): string {
 // Helper: Render grouped messages by day and sender
 function renderGroupedMessages(
   t: any,
-  messages: Message[], 
-  currentUserId: string, 
-  otherLastReadAt?: string,
-  onRetry?: (m: Message) => void
+  messages: Message[],
+  currentUserId: string,
+  otherLastReadAt: string | undefined,
+  onRetry: ((m: Message) => void) | undefined,
+  resolvedPrivateMediaUrls: Record<string, string>,
+  privateMediaResolvedForUser: string | null,
+  privateMediaLoadErrors: Record<string, boolean>,
+  refreshPrivateMediaUrl: (messageId: string) => Promise<void>
 ) {
   const groups: { dayLabel: string; msgs: Message[] }[] = [];
 
@@ -1400,12 +1542,22 @@ function renderGroupedMessages(
 
         // Voice note detection
         const isVoiceNote = (m.content || m.body || '').toLowerCase().includes('nota de voz');
-        const mediaUrl = (m as any).media_url || m.attachment_url;
+        const mediaReference = (m as any).media_url || m.attachment_url;
+        const isPrivateMedia = isPrivateChatMediaUrlReference(mediaReference);
+        const mediaUrl = isPrivateMedia
+          ? (privateMediaResolvedForUser === currentUserId ? resolvedPrivateMediaUrls[m.id] : undefined)
+          : mediaReference;
+        const privateMediaLoadError = Boolean(privateMediaLoadErrors[m.id]);
+        const messageType = (m as any).message_type;
+        const isAudioAttachment = messageType === 'audio' || isVoiceNote ||
+          (messageType !== 'video' && Boolean(
+            typeof mediaReference === 'string' && /\.(mp3|wav|ogg|m4a|aac|flac|webm)$/i.test(mediaReference)
+          ));
         const isDocument = (m as any).message_type === 'document' || 
-          Boolean(mediaUrl && (
-            mediaUrl.match(/\.(pdf|docx?|xlsx?|pptx?|txt|csv|odt|epub)(\?.*)?$/i) ||
-            mediaUrl.includes('drive.google.com') ||
-            mediaUrl.includes('konecta/documents')
+          Boolean(mediaReference && (
+            mediaReference.match(/\.(pdf|docx?|xlsx?|pptx?|txt|csv|odt|epub)(\?.*)?$/i) ||
+            mediaReference.includes('drive.google.com') ||
+            mediaReference.includes('konecta/documents')
           ));
         const isSending = m.status === 'sending';
         const isFailed = m.status === 'failed';
@@ -1423,11 +1575,21 @@ function renderGroupedMessages(
                   : 'bg-white border border-gray-200 text-gray-900 rounded-bl-xs'
             }`}>
               {/* Media & Document Render */}
+              {isPrivateMedia && !mediaUrl && (
+                <div className="mb-2 rounded-xl px-3 py-2 text-[11px] bg-black/10">
+                  {privateMediaLoadError ? 'Anexo privado indisponível ou sem autorização.' : 'A verificar acesso ao anexo protegido…'}
+                </div>
+              )}
               {mediaUrl && (
                 <div className="mb-2 rounded-xl overflow-hidden">
-                  {isVoiceNote || mediaUrl.match(/\.(mp3|wav|ogg|m4a|webm)$/i) ? (
+                  {isAudioAttachment ? (
                     <div className="p-1 bg-black/10 rounded-xl">
-                      <ModernAudioPlayer src={mediaUrl} variant={isMe ? 'dark' : 'light'} />
+                      <ModernAudioPlayer
+                        key={mediaUrl}
+                        src={mediaUrl}
+                        variant={isMe ? 'dark' : 'light'}
+                        onError={isPrivateMedia ? () => void refreshPrivateMediaUrl(m.id) : undefined}
+                      />
                     </div>
                   ) : isDocument ? (
                     <a
@@ -1461,6 +1623,7 @@ function renderGroupedMessages(
                     </a>
                   ) : (mediaUrl.match(/\.(mp4|mov|webm|mkv|m4v|3gp)(\?|$)/i) || mediaUrl.includes('/video/upload/')) ? (
                     <video
+                      key={mediaUrl}
                       src={cldVideo(mediaUrl, 720) || mediaUrl}
                       poster={cldVideoPoster(mediaUrl) || undefined}
                       controls
@@ -1469,6 +1632,10 @@ function renderGroupedMessages(
                       disablePictureInPicture
                       {...({ 'webkit-playsinline': 'true' } as any)}
                       onError={(e) => {
+                        if (isPrivateMedia) {
+                          void refreshPrivateMediaUrl(m.id);
+                          return;
+                        }
                         const v = e.currentTarget;
                         const fallbackUrl = cldVideoOriginalFallback(mediaUrl);
                         if (fallbackUrl && v.src !== fallbackUrl) {
@@ -1479,7 +1646,12 @@ function renderGroupedMessages(
                       className="w-full max-h-48 sm:max-h-56 object-cover rounded-xl bg-black/10"
                     />
                   ) : (
-                    <img src={mediaUrl} alt="" className="w-full max-h-48 sm:max-h-56 object-cover rounded-xl bg-black/10" />
+                    <img
+                      src={mediaUrl}
+                      alt=""
+                      className="w-full max-h-48 sm:max-h-56 object-cover rounded-xl bg-black/10"
+                      onError={isPrivateMedia ? () => void refreshPrivateMediaUrl(m.id) : undefined}
+                    />
                   )}
                 </div>
               )}

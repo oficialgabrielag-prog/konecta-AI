@@ -32,6 +32,7 @@ import {
   buildR2ObjectKey,
   createR2PresignedUrl,
   deleteHealthcheckObjectFromR2,
+  deleteObjectFromR2,
   fetchObjectFromR2,
   getR2Config,
   headObjectInR2,
@@ -45,6 +46,14 @@ import {
 import { getD1Config, probeD1Connection } from './src/domains/storage/d1EdgeCache';
 import { cldVideo } from './src/lib/cloudinary';
 import { isAllowedKonectaMediaUrl } from './src/lib/mediaStorage';
+import {
+  buildPrivateChatMediaObjectKey,
+  createPrivateChatMediaReference,
+  isPrivateChatMediaKeyForMessage,
+  parsePrivateChatMediaReference,
+  validatePrivateChatUpload,
+  getPrivateChatR2Config,
+} from './src/domains/storage/privateChatMedia';
 import { extractR2ObjectKey } from './src/domains/videoStudio/reelPlayback';
 import { isFfmpegInstalled, normalizeAndUploadR2Video } from './src/domains/storage/videoNormalizer';
 
@@ -197,6 +206,22 @@ async function getMergedShareCountsMap(
 
   sharesCountCache.set(cacheKey, counts, 5000);
   return { ...counts };
+}
+
+async function hasConversationMembershipForRequest(
+  req: express.Request,
+  conversationId: string,
+  userId: string
+): Promise<boolean> {
+  const db = createRequestSupabaseClient(req);
+  const { data, error } = await db
+    .from('conversation_members')
+    .select('conversation_id')
+    .eq('conversation_id', conversationId)
+    .eq('user_id', userId)
+    .maybeSingle();
+  if (error) throw error;
+  return Boolean(data);
 }
 
 async function verifyAuthenticatedCaller(req: express.Request) {
@@ -2223,6 +2248,214 @@ app.get('/api/storage/status', (_req, res) => {
     workerConfigured: Boolean(cfg.workerUrl),
     workerUrl: cfg.workerUrl || null,
   });
+});
+
+// -------------------------------------------------------------
+// PRIVATE CHAT MEDIA — disabled until a dedicated private R2 bucket
+// and server-only credentials are configured.
+// -------------------------------------------------------------
+app.get('/api/private-chat-media/status', (_req, res) => {
+  let ready = false;
+  try {
+    ready = Boolean(getPrivateChatR2Config());
+  } catch {
+    ready = false;
+  }
+  res.setHeader('Cache-Control', 'no-store');
+  return res.json({
+    enabled: process.env.KONECTA_PRIVATE_CHAT_MEDIA_ENABLED === 'true',
+    ready,
+  });
+});
+
+app.post('/api/private-chat-media/upload', async (req, res) => {
+  try {
+    if (process.env.KONECTA_PRIVATE_CHAT_MEDIA_ENABLED !== 'true') {
+      return res.status(404).setHeader('Cache-Control', 'no-store').json({ error: 'Envio privado ainda não está ativado.' });
+    }
+
+    const caller = await verifyAuthenticatedCaller(req);
+    if (!caller?.id) {
+      return res.status(401).setHeader('Cache-Control', 'no-store').json({ error: 'Sessão necessária.' });
+    }
+
+    const config = getPrivateChatR2Config();
+    if (!config) {
+      return res.status(503).setHeader('Cache-Control', 'no-store').json({ error: 'Armazenamento privado não está configurado.' });
+    }
+
+    const conversationId = String(req.body?.conversationId || '').trim();
+    const validation = validatePrivateChatUpload({
+      contentType: String(req.body?.contentType || ''),
+      sizeBytes: Number(req.body?.sizeBytes || 0),
+    });
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(conversationId)) {
+      return res.status(400).setHeader('Cache-Control', 'no-store').json({ error: 'Conversa inválida.' });
+    }
+    if (!validation.valid || !validation.extension) {
+      return res.status(400).setHeader('Cache-Control', 'no-store').json({ error: validation.reason || 'Ficheiro inválido.' });
+    }
+
+    const isMember = await hasConversationMembershipForRequest(req, conversationId, caller.id);
+    if (!isMember) {
+      return res.status(403).setHeader('Cache-Control', 'no-store').json({ error: 'Não pertence a esta conversa.' });
+    }
+
+    const objectKey = buildPrivateChatMediaObjectKey({
+      conversationId,
+      senderId: caller.id,
+      objectId: crypto.randomUUID(),
+      extension: validation.extension,
+    });
+    const signed = createR2PresignedUrl({
+      method: 'PUT',
+      objectKey,
+      contentType: validation.normalizedMime,
+      // Give mobile clients enough time to complete large image/audio uploads on slow networks.
+      expiresSec: 600,
+      config,
+    });
+
+    res.setHeader('Cache-Control', 'no-store');
+    return res.status(200).json({
+      uploadUrl: signed.url,
+      headers: signed.headers,
+      attachmentRef: createPrivateChatMediaReference(objectKey),
+      expiresIn: signed.expiresSec,
+    });
+  } catch {
+    return res.status(500).setHeader('Cache-Control', 'no-store').json({ error: 'Não foi possível autorizar o envio privado.' });
+  }
+});
+
+app.post('/api/private-chat-media/complete', async (req, res) => {
+  try {
+    if (process.env.KONECTA_PRIVATE_CHAT_MEDIA_ENABLED !== 'true') {
+      return res.status(404).setHeader('Cache-Control', 'no-store').json({ error: 'Envio privado ainda não está ativado.' });
+    }
+
+    const caller = await verifyAuthenticatedCaller(req);
+    if (!caller?.id) {
+      return res.status(401).setHeader('Cache-Control', 'no-store').json({ error: 'Sessão necessária.' });
+    }
+
+    const config = getPrivateChatR2Config();
+    if (!config) {
+      return res.status(503).setHeader('Cache-Control', 'no-store').json({ error: 'Armazenamento privado não está configurado.' });
+    }
+
+    const conversationId = String(req.body?.conversationId || '').trim();
+    const objectKey = parsePrivateChatMediaReference(req.body?.attachmentRef);
+    if (!objectKey || !isPrivateChatMediaKeyForMessage(objectKey, conversationId, caller.id)) {
+      return res.status(400).setHeader('Cache-Control', 'no-store').json({ error: 'Referência de anexo inválida.' });
+    }
+
+    const isMember = await hasConversationMembershipForRequest(req, conversationId, caller.id);
+    if (!isMember) {
+      return res.status(403).setHeader('Cache-Control', 'no-store').json({ error: 'Não pertence a esta conversa.' });
+    }
+
+    const head = await headObjectInR2({ objectKey, config });
+    if (!head.exists) {
+      const status = head.status === 404 ? 409 : 503;
+      return res.status(status).setHeader('Cache-Control', 'no-store').json({ error: 'O envio do ficheiro ainda não foi confirmado.' });
+    }
+
+    const actualValidation = validatePrivateChatUpload({
+      contentType: String(head.contentType || ''),
+      sizeBytes: head.contentLength,
+    });
+    const actualExtension = objectKey.slice(objectKey.lastIndexOf('.') + 1).toLowerCase();
+    if (!actualValidation.valid || actualValidation.extension !== actualExtension) {
+      await deleteObjectFromR2({ objectKey, config }).catch(() => ({ ok: false, status: 500 }));
+      return res.status(413).setHeader('Cache-Control', 'no-store').json({ error: 'O ficheiro enviado excede os limites ou não corresponde ao tipo autorizado.' });
+    }
+
+    res.setHeader('Cache-Control', 'no-store');
+    return res.json({ success: true, attachmentRef: createPrivateChatMediaReference(objectKey) });
+  } catch {
+    return res.status(500).setHeader('Cache-Control', 'no-store').json({ error: 'Não foi possível confirmar o anexo privado.' });
+  }
+});
+
+app.get('/api/private-chat-media/:messageId', async (req, res) => {
+  try {
+    const caller = await verifyAuthenticatedCaller(req);
+    if (!caller?.id) {
+      return res.status(401).setHeader('Cache-Control', 'no-store').json({ error: 'Sessão necessária.' });
+    }
+
+    const messageId = String(req.params.messageId || '').trim();
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(messageId)) {
+      return res.status(400).setHeader('Cache-Control', 'no-store').json({ error: 'Mensagem inválida.' });
+    }
+
+    const config = getPrivateChatR2Config();
+    if (!config) {
+      return res.status(503).setHeader('Cache-Control', 'no-store').json({ error: 'Armazenamento privado indisponível.' });
+    }
+
+    const db = createRequestSupabaseClient(req);
+    const { data: message, error: messageError } = await db
+      .from('messages')
+      .select('id, conversation_id, sender_id, attachment_url, expires_at')
+      .eq('id', messageId)
+      .maybeSingle();
+
+    if (messageError) {
+      return res.status(503).setHeader('Cache-Control', 'no-store').json({ error: 'Não foi possível validar a mensagem.' });
+    }
+    if (!message) {
+      return res.status(404).setHeader('Cache-Control', 'no-store').json({ error: 'Mensagem não encontrada.' });
+    }
+
+    const isMember = await hasConversationMembershipForRequest(req, message.conversation_id, caller.id);
+    if (!isMember) {
+      return res.status(403).setHeader('Cache-Control', 'no-store').json({ error: 'Sem acesso a este anexo.' });
+    }
+
+    if (message.expires_at) {
+      const expiry = Date.parse(message.expires_at);
+      if (!Number.isFinite(expiry) || expiry <= Date.now()) {
+        return res.status(410).setHeader('Cache-Control', 'no-store').json({ error: 'Mensagem ou anexo expirado.' });
+      }
+    }
+
+    const objectKey = parsePrivateChatMediaReference(message.attachment_url);
+    if (
+      !objectKey ||
+      !isPrivateChatMediaKeyForMessage(objectKey, message.conversation_id, message.sender_id)
+    ) {
+      return res.status(404).setHeader('Cache-Control', 'no-store').json({ error: 'Anexo privado não encontrado.' });
+    }
+
+    const head = await headObjectInR2({ objectKey, config });
+    if (!head.exists) {
+      return res.status(head.status === 404 ? 404 : 503)
+        .setHeader('Cache-Control', 'no-store')
+        .json({ error: 'Ficheiro privado indisponível.' });
+    }
+
+    const nowMs = Date.now();
+    const messageExpiryMs = message.expires_at ? Date.parse(message.expires_at) : Number.POSITIVE_INFINITY;
+    const remainingLifetimeSec = Math.floor((messageExpiryMs - nowMs) / 1000);
+    if (remainingLifetimeSec < 60) {
+      return res.status(410).setHeader('Cache-Control', 'no-store').json({ error: 'A mensagem está prestes a expirar ou já expirou.' });
+    }
+
+    const signed = createR2PresignedUrl({
+      method: 'GET',
+      objectKey,
+      expiresSec: Math.min(600, remainingLifetimeSec),
+      config,
+    });
+
+    res.setHeader('Cache-Control', 'private, no-store');
+    res.setHeader('Vary', 'Authorization');
+    return res.json({ url: signed.url, expiresIn: signed.expiresSec });
+  } catch {
+    return res.status(500).setHeader('Cache-Control', 'no-store').json({ error: 'Não foi possível autorizar a leitura do anexo.' });
+  }
 });
 
 app.post('/api/storage/r2/presign', async (req, res) => {
