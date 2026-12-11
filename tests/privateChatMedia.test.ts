@@ -114,3 +114,67 @@ test('never falls back to the public media bucket', () => {
   assert.equal(privateConfig?.publicBaseUrl, '');
   assert.equal(privateConfig?.workerUrl, '');
 });
+
+test('rejects malformed, traversal, and cross-conversation object keys', () => {
+  const validKey = buildPrivateChatMediaObjectKey({
+    conversationId,
+    senderId,
+    objectId,
+    extension: 'jpg',
+  });
+  assert.equal(isPrivateChatMediaKeyForMessage(validKey, conversationId, senderId), true);
+  assert.equal(isPrivateChatMediaKeyForMessage(validKey, conversationId, objectId), false);
+  assert.equal(isPrivateChatMediaKeyForMessage(validKey.replace('/chat_private/', '/chat/'), conversationId, senderId), false);
+  assert.equal(isPrivateChatMediaKeyForMessage(validKey.replace('.jpg', '.html'), conversationId, senderId), false);
+  assert.equal(parsePrivateChatMediaReference('konecta-private-chat:v1:../konecta/posts/a.jpg'), null);
+});
+
+test('enforces exact MIME allowlist and byte boundaries', () => {
+  const imageLimit = 10 * 1024 * 1024;
+  assert.equal(validatePrivateChatUpload({
+    contentType: 'image/jpeg; charset=binary',
+    sizeBytes: imageLimit,
+  }).valid, true);
+  assert.equal(validatePrivateChatUpload({
+    contentType: 'image/jpeg',
+    sizeBytes: imageLimit + 1,
+  }).valid, false);
+  assert.equal(validatePrivateChatUpload({
+    contentType: 'image/jpeg',
+    sizeBytes: 0,
+  }).valid, false);
+  assert.equal(validatePrivateChatUpload({
+    contentType: 'image/jpeg',
+    sizeBytes: 1.5,
+  }).valid, false);
+  assert.equal(validatePrivateChatUpload({
+    contentType: 'application/octet-stream',
+    sizeBytes: 1024,
+  }).valid, false);
+});
+
+test('refuses a private bucket ID that aliases the public bucket', () => {
+  const aliasedSettings = {
+    R2_ACCOUNT_ID: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
+    R2_BUCKET_NAME: 'konecta-media',
+    R2_BUCKET_ID: 'public-bucket-id',
+    CHAT_PRIVATE_R2_ACCOUNT_ID: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
+    CHAT_PRIVATE_R2_BUCKET_NAME: 'konecta-chat-private',
+    CHAT_PRIVATE_R2_BUCKET_ID: 'public-bucket-id',
+    CHAT_PRIVATE_R2_ACCESS_KEY_ID: 'test-access-key',
+    CHAT_PRIVATE_R2_SECRET_ACCESS_KEY: 'test-secret-key',
+  } as NodeJS.ProcessEnv;
+
+  assert.equal(getPrivateChatR2Config(aliasedSettings), null);
+});
+
+test('private bucket is unavailable when any required credential is missing', () => {
+  const settings = {
+    CHAT_PRIVATE_R2_BUCKET_NAME: 'konecta-chat-private',
+    CHAT_PRIVATE_R2_ACCOUNT_ID: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
+    CHAT_PRIVATE_R2_ACCESS_KEY_ID: 'test-access-key',
+  } as NodeJS.ProcessEnv;
+
+  assert.equal(getPrivateChatR2Config(settings), null);
+});
+
