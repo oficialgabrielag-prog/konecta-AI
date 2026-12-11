@@ -1,4 +1,4 @@
-import { getR2Config, R2ServerConfig } from './r2Server';
+import { getR2Config, type R2ServerConfig } from './r2Server';
 
 export const PRIVATE_CHAT_MEDIA_REF_PREFIX = 'konecta-private-chat:v1:';
 
