@@ -84,8 +84,8 @@ Create a bucket dedicated to private chat files. Keep public access disabled: no
 
 ### Compatibility boundary still requiring work
 
-Files uploaded through the regular chat file picker and new voice notes use the private path when the feature flag is enabled. Documents selected through the Google Drive picker still use their existing Google Drive/Cloudinary URL path; these are not migrated or made private by this branch. Existing Cloudinary and public R2 chat attachments are also unchanged. A separate migration and Cloudinary authenticated-delivery phase is required before claiming that every historical or externally selected chat attachment is private.
+Files uploaded through the regular chat file picker, new voice notes, and files selected through the Google Drive picker use the private path when the feature flag is enabled. The Messages screen disables the picker's preliminary Cloudinary upload and sends the downloaded file through the private uploader. When the feature flag is off, the existing Cloudinary compatibility path is used. A document object supplied without its downloaded file still follows its prior external URL path. Existing Cloudinary and public R2 chat attachments are unchanged. A separate migration and Cloudinary authenticated-delivery phase is required before claiming that every historical chat attachment is private.
 
 ### Verification status
 
-The branch contains unit tests, but a full repository TypeScript build, test run, deployed-bucket CORS check, staging upload/download test, and end-to-end audio/video Range test have not yet been executed. Do not enable the feature in production until those checks pass.
+The chat UI refreshes a short-lived signed GET URL after a media element reports a playback/load error. This covers expired links during normal retries, but still needs browser testing on long-running audio/video sessions. The branch contains unit tests, but a full repository TypeScript build, test run, deployed-bucket CORS check, staging upload/download test, and end-to-end audio/video Range test have not yet been executed. Do not enable the feature in production until those checks pass.
