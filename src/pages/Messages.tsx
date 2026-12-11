@@ -49,6 +49,11 @@ function getChatAttachmentMessageType(file: File): 'image' | 'video' | 'audio' |
     mime.includes('spreadsheetml') ||
     mime === 'application/vnd.ms-excel' ||
     mime.includes('presentationml') ||
+    mime === 'application/vnd.ms-powerpoint' ||
+    mime.includes('opendocument') ||
+    mime === 'application/epub+zip' ||
+    mime === 'application/rtf' ||
+    mime === 'text/rtf' ||
     mime === 'text/plain' ||
     mime === 'text/csv' ||
     /\.(pdf|docx?|xlsx?|pptx?|txt|csv)$/i.test(name)
