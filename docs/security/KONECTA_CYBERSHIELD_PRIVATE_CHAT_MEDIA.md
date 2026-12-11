@@ -65,7 +65,7 @@ The current branch now contains:
 - An upload-completion route that checks the uploaded object exists in the private bucket.
 - A message-ID-based delivery route that re-reads the message, checks current conversation membership and message expiry, verifies that the object key belongs to that conversation and sender, and only then issues a short-lived GET URL.
 - Client integration for newly selected chat files and voice notes. The chat UI resolves private references by message ID and does not put signed GET URLs in the database.
-- Unit tests for private key scoping, opaque references, and upload validation.
+- Unit tests for private key scoping, opaque references, R2 bucket isolation, and upload validation.
 
 The feature remains **off by default**. The status endpoint reports only `enabled` and `ready`; it does not disclose bucket names or credentials. When the feature flag is off, existing Cloudinary uploads remain the compatibility path. When the flag is on but private storage is not ready, uploads fail closed instead of falling back to a public provider.
 
@@ -78,7 +78,7 @@ Set these as server-side Vercel environment variables only. Never use `VITE_*` n
 - `CHAT_PRIVATE_R2_BUCKET_NAME` — a newly created bucket, distinct from the public media bucket
 - `CHAT_PRIVATE_R2_ACCESS_KEY_ID`
 - `CHAT_PRIVATE_R2_SECRET_ACCESS_KEY`
-- Optional: `CHAT_PRIVATE_R2_REGION=auto` and `CHAT_PRIVATE_R2_ENDPOINT`
+- Optional: `CHAT_PRIVATE_R2_REGION=auto`. The HTTPS endpoint is derived from the account ID and pinned to the Cloudflare R2 API host.
 
 Create a bucket dedicated to private chat files. Keep public access disabled: no `r2.dev` endpoint and no public custom domain. Use an R2 token scoped to this private bucket with object read/write access only. Configure the bucket CORS policy from `cloudflare/r2-worker/private-chat-bucket-cors.json` before browser uploads are enabled.
 
