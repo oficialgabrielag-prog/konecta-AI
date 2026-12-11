@@ -1,5 +1,22 @@
 import { supabase } from './supabaseClient';
-import { isPrivateChatMediaReference } from '../domains/storage/privateChatMedia';
+const PRIVATE_CHAT_MEDIA_REF_PREFIX = 'konecta-private-chat:v1:';
+const PRIVATE_CHAT_MEDIA_ALLOWED_EXTENSIONS = new Set([
+  'jpg', 'png', 'webp', 'gif', 'mp4', 'webm', 'mov', 'mkv', '3gp',
+  'mp3', 'm4a', 'aac', 'wav', 'ogg', 'pdf', 'doc', 'docx', 'xls',
+  'xlsx', 'ppt', 'pptx', 'odt', 'ods', 'odp', 'epub', 'rtf', 'txt', 'csv',
+]);
+
+// Client-only validation: keep server R2/S3 and Node crypto modules out of the browser bundle.
+function isPrivateChatMediaReference(value: unknown): boolean {
+  if (typeof value !== 'string' || !value.startsWith(PRIVATE_CHAT_MEDIA_REF_PREFIX)) return false;
+  const objectKey = value.slice(PRIVATE_CHAT_MEDIA_REF_PREFIX.length);
+  if (objectKey.length > 512 || objectKey.includes('..') || objectKey.includes('\\\\') || objectKey.includes('//')) return false;
+  const match = /^konecta\\/chat_private\\/([0-9a-f-]{36})\\/([0-9a-f-]{36})\\/([0-9a-f-]{36})\\.([a-z0-9]{2,8})$/i.exec(objectKey);
+  if (!match) return false;
+  const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+  return uuid.test(match[1]) && uuid.test(match[2]) && uuid.test(match[3]) &&
+    PRIVATE_CHAT_MEDIA_ALLOWED_EXTENSIONS.has(match[4].toLowerCase());
+}
 
 interface PrivateChatMediaStatus {
   enabled: boolean;
