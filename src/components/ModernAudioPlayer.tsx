@@ -5,9 +5,10 @@ import { globalPlayback } from '../lib/globalPlaybackManager';
 interface ModernAudioPlayerProps {
   src: string;
   variant?: 'light' | 'dark';
+  onError?: () => void;
 }
 
-export const ModernAudioPlayer: React.FC<ModernAudioPlayerProps> = ({ src, variant = 'light' }) => {
+export const ModernAudioPlayer: React.FC<ModernAudioPlayerProps> = ({ src, variant = 'light', onError }) => {
   const [isPlaying, setIsPlaying] = useState(false);
   const [progress, setProgress] = useState(0);
   const [currentTime, setCurrentTime] = useState(0);
@@ -111,6 +112,7 @@ export const ModernAudioPlayer: React.FC<ModernAudioPlayerProps> = ({ src, varia
         onTimeUpdate={onTimeUpdate}
         onLoadedMetadata={onLoadedMetadata}
         onEnded={onEnded}
+        onError={onError}
       />
 
       <button
