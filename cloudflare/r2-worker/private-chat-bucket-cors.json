@@ -5,19 +5,10 @@
       "https://www.konectaangola.online"
     ],
     "AllowedMethods": [
-      "GET",
-      "HEAD",
       "PUT"
     ],
     "AllowedHeaders": [
-      "Content-Type",
-      "Range"
-    ],
-    "ExposeHeaders": [
-      "Accept-Ranges",
-      "Content-Length",
-      "Content-Range",
-      "ETag"
+      "Content-Type"
     ],
     "MaxAgeSeconds": 1800
   }
