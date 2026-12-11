@@ -56,7 +56,7 @@ function getChatAttachmentMessageType(file: File): 'image' | 'video' | 'audio' |
     mime === 'text/rtf' ||
     mime === 'text/plain' ||
     mime === 'text/csv' ||
-    /\.(pdf|docx?|xlsx?|pptx?|txt|csv)$/i.test(name)
+    /\.(pdf|docx?|xlsx?|pptx?|odt|ods|odp|epub|rtf|txt|csv)$/i.test(name)
   ) return 'document';
   return 'image';
 }
