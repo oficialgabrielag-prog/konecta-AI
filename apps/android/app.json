@@ -19,7 +19,7 @@
         "android.permission.READ_MEDIA_VIDEO"
       ],
       "adaptiveIcon": {
-        "backgroundColor": "#102D57"
+        "backgroundColor": "#1877F2"
       }
     },
     "plugins": [
