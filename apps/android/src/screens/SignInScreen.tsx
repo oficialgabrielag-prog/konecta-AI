@@ -1,7 +1,8 @@
-import React, { useState } from 'react';
+import React, { useCallback, useState } from 'react';
 import { ActivityIndicator, Alert, KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { BrandHeader } from '../components/BrandHeader';
 import { Screen } from '../components/Screen';
+import { TurnstileChallenge } from '../components/TurnstileChallenge';
 import { useAuth } from '../auth/AuthProvider';
 import { theme } from '../lib/theme';
 
@@ -9,17 +10,24 @@ export function SignInScreen() {
   const { signIn } = useAuth();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [captchaToken, setCaptchaToken] = useState('');
   const [busy, setBusy] = useState(false);
+  const handleToken = useCallback((token: string) => setCaptchaToken(token), []);
 
   async function submit() {
     if (!email.trim() || !password) {
       Alert.alert('Dados em falta', 'Preenche o e-mail e a palavra-passe.');
       return;
     }
+    if (!captchaToken) {
+      Alert.alert('Verificação necessária', 'Conclui a verificação de segurança antes de entrar.');
+      return;
+    }
     setBusy(true);
     try {
-      await signIn(email, password);
+      await signIn(email, password, captchaToken);
     } catch (error) {
+      setCaptchaToken('');
       Alert.alert('Não foi possível entrar', error instanceof Error ? error.message : 'Verifica a ligação e tenta novamente.');
     } finally {
       setBusy(false);
@@ -38,10 +46,11 @@ export function SignInScreen() {
           <TextInput value={email} onChangeText={setEmail} autoCapitalize="none" autoCorrect={false} keyboardType="email-address" textContentType="emailAddress" placeholder="O teu endereço de e-mail" placeholderTextColor={theme.colors.muted} style={styles.input} />
           <Text style={styles.label}>Palavra-passe</Text>
           <TextInput value={password} onChangeText={setPassword} secureTextEntry textContentType="password" placeholder="A tua palavra-passe" placeholderTextColor={theme.colors.muted} style={styles.input} onSubmitEditing={submit} />
+          <TurnstileChallenge onToken={handleToken} />
           <Pressable onPress={submit} disabled={busy} style={({ pressed }) => [styles.button, pressed && styles.buttonPressed, busy && styles.buttonDisabled]}>
             {busy ? <ActivityIndicator color="#fff" /> : <Text style={styles.buttonText}>Entrar na KONECTA</Text>}
           </Pressable>
-          <Text style={styles.note}>A autenticação usa a conta KONECTA existente. Não é criada uma base de dados local.</Text>
+          <Text style={styles.note}>A autenticação usa a conta KONECTA e o mesmo desafio de segurança da versão web.</Text>
         </View>
       </KeyboardAvoidingView>
     </Screen>
