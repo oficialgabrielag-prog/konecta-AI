@@ -6,7 +6,7 @@ type AuthContextValue = {
   session: Session | null;
   user: User | null;
   loading: boolean;
-  signIn: (email: string, password: string) => Promise<void>;
+  signIn: (email: string, password: string, captchaToken: string) => Promise<void>;
   signOut: () => Promise<void>;
 };
 
@@ -36,10 +36,12 @@ export function AuthProvider({ children }: React.PropsWithChildren) {
     session,
     user: session?.user ?? null,
     loading,
-    async signIn(email, password) {
+    async signIn(email, password, captchaToken) {
+      if (!captchaToken) throw new Error('Conclui a verificação de segurança antes de entrar.');
       const { error } = await supabase.auth.signInWithPassword({
         email: email.trim().toLowerCase(),
-        password
+        password,
+        options: { captchaToken }
       });
       if (error) throw error;
     },
