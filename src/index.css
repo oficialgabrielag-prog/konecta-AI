@@ -528,3 +528,132 @@ p {
   color: #2879e8;
 }
 
+
+
+/* ==========================================
+   KONECTA — ACABAMENTO VISUAL
+   Polimento incremental: azul + branco, sem alterar fluxos.
+   ========================================== */
+.app-header {
+  background: rgba(255, 255, 255, 0.94) !important;
+  -webkit-backdrop-filter: saturate(180%) blur(16px);
+  backdrop-filter: saturate(180%) blur(16px);
+  border-bottom-color: rgba(228, 230, 235, 0.88) !important;
+  box-shadow: 0 4px 18px rgba(20, 55, 100, 0.045) !important;
+}
+
+.app-header button,
+.bottom-nav button {
+  -webkit-tap-highlight-color: transparent;
+}
+
+.app-header button:focus-visible,
+.bottom-nav button:focus-visible,
+button:focus-visible,
+a:focus-visible {
+  outline: 3px solid rgba(24, 119, 242, 0.28);
+  outline-offset: 3px;
+}
+
+.k-post-card {
+  position: relative;
+  background: #fff;
+  border: 1px solid #e7edf5;
+  border-radius: 18px;
+  box-shadow: 0 2px 8px rgba(24, 55, 92, 0.045), 0 10px 26px rgba(24, 55, 92, 0.035);
+  transition: box-shadow 180ms ease, border-color 180ms ease;
+  contain: paint;
+}
+
+.k-post-card:focus-within {
+  border-color: rgba(24, 119, 242, 0.32);
+  box-shadow: 0 4px 18px rgba(24, 119, 242, 0.09);
+}
+
+.bottom-nav {
+  background: rgba(255, 255, 255, 0.96) !important;
+  -webkit-backdrop-filter: saturate(180%) blur(18px);
+  backdrop-filter: saturate(180%) blur(18px);
+  border-top-color: rgba(220, 228, 239, 0.92) !important;
+  box-shadow: 0 -8px 26px rgba(20, 55, 100, 0.075) !important;
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+.bottom-nav button[aria-current="page"] > div {
+  width: 40px;
+  height: 30px;
+  border-radius: 11px;
+  background: #eaf3ff;
+  transition: background-color 160ms ease, transform 160ms ease;
+}
+
+.bottom-nav button[aria-label="Criar"] {
+  background: linear-gradient(145deg, #3194ff 0%, #1877f2 55%, #0866d1 100%);
+  box-shadow: 0 5px 13px rgba(24, 119, 242, 0.28), inset 0 1px 0 rgba(255,255,255,.24);
+}
+
+.bottom-nav button[aria-label="Criar"]:active {
+  transform: scale(.93);
+}
+
+.story-card {
+  border-radius: 16px;
+  box-shadow: 0 2px 8px rgba(20, 55, 100, 0.06);
+  transition: transform 180ms ease, box-shadow 180ms ease;
+}
+
+.story-card:active {
+  transform: scale(.98);
+}
+
+input,
+textarea,
+select {
+  border-radius: 12px;
+}
+
+button,
+a,
+[role="button"] {
+  transition-timing-function: cubic-bezier(.2, .7, .25, 1);
+}
+
+::selection {
+  color: #0b3d83;
+  background: rgba(24, 119, 242, 0.16);
+}
+
+@media (min-width: 640px) {
+  .k-post-card {
+    border-radius: 18px;
+    margin-block: 12px;
+  }
+}
+
+@media (max-width: 639px) {
+  .k-post-card {
+    border-left: 0;
+    border-right: 0;
+    border-radius: 0;
+    box-shadow: 0 1px 5px rgba(20, 55, 100, 0.035);
+  }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .k-post-card:hover {
+    border-color: #dce8f8;
+    box-shadow: 0 5px 18px rgba(24, 55, 92, 0.075);
+  }
+  .story-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 16px rgba(20, 55, 100, 0.1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .k-post-card,
+  .story-card,
+  .bottom-nav button[aria-current="page"] > div {
+    transition: none !important;
+  }
+}
