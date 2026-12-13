@@ -5,6 +5,8 @@ import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { useAuth } from '../auth/AuthProvider';
 import { FeedScreen } from '../screens/FeedScreen';
+import { ExploreScreen } from '../screens/ExploreScreen';
+import { ProfileScreen } from '../screens/ProfileScreen';
 import { SignInScreen } from '../screens/SignInScreen';
 import { ModulePlaceholderScreen } from '../screens/ModulePlaceholderScreen';
 import { theme } from '../lib/theme';
@@ -23,10 +25,10 @@ function MainTabs() {
       tabBarIcon: ({ focused }) => <Text style={{ color: focused ? theme.colors.blue : theme.colors.muted, fontSize: 18 }}>{({ Feed: '⌂', Explorar: '⌕', Criar: '+', Mensagens: '◌', Perfil: '●' } as Record<string, string>)[route.name]}</Text>
     })}>
       <Tabs.Screen name="Feed" component={FeedScreen} />
-      <Tabs.Screen name="Explorar">{() => <ModulePlaceholderScreen title="Explorar" detail="Pesquisa e descoberta de pessoas, publicações e conteúdos." />}</Tabs.Screen>
+      <Tabs.Screen name="Explorar" component={ExploreScreen} />
       <Tabs.Screen name="Criar">{() => <ModulePlaceholderScreen title="Criar" detail="Publicações, fotografias, histórias, ideias e conteúdos multimédia." />}</Tabs.Screen>
       <Tabs.Screen name="Mensagens">{() => <ModulePlaceholderScreen title="Mensagens" detail="Conversas privadas e comunicação em tempo real." />}</Tabs.Screen>
-      <Tabs.Screen name="Perfil">{() => <ModulePlaceholderScreen title="Perfil" detail="O teu perfil, publicações, seguidores e definições." />}</Tabs.Screen>
+      <Tabs.Screen name="Perfil" component={ProfileScreen} />
     </Tabs.Navigator>
   );
 }
