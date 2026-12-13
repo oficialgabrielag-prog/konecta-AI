@@ -7,7 +7,7 @@ Esta aplicação é a implementação Android nativa da plataforma web existente
 - Fundação Expo / React Native criada em `apps/android`.
 - Identificador Android preservado: `ao.konecta.app`.
 - Cliente Supabase nativo com persistência de sessão no armazenamento da aplicação.
-- Primeiro fluxo funcional em migração: autenticação de sessão e leitura do feed publicado.
+- Primeira fatia de implementação: estrutura de autenticação, sessão persistente e leitura do feed publicado. A autenticação nativa ainda precisa da integração do desafio anti-bot usado pela versão web.
 - Navegação inicial preparada para Feed, Explorar, Criar, Mensagens e Perfil.
 - Os ecrãs ainda marcados como em migração são marcadores explícitos, não funcionalidades concluídas.
 - Sem AdMob.
