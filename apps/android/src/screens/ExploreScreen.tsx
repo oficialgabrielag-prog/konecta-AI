@@ -63,7 +63,7 @@ export function ExploreScreen() {
               </View>
             </View>
           )}
-          ListEmptyComponent={searched && !busy && !error ? <Text style={styles.empty}>Não foram encontrados perfis.</Text> : null}
+          ListEmptyComponent={searched && !busy && !error ? () => <Text style={styles.empty}>Não foram encontrados perfis.</Text> : undefined}
         />
       </View>
     </Screen>
