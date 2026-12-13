@@ -562,7 +562,6 @@ a:focus-visible {
   border-radius: 18px;
   box-shadow: 0 2px 8px rgba(24, 55, 92, 0.045), 0 10px 26px rgba(24, 55, 92, 0.035);
   transition: box-shadow 180ms ease, border-color 180ms ease;
-  contain: paint;
 }
 
 .k-post-card:focus-within {
