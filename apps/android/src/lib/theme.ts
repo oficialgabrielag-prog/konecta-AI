@@ -1,21 +1,22 @@
+// Paleta alinhada ao design global da KONECTA em src/index.css (estilo Facebook).
 export const theme = {
   colors: {
-    navy: '#102D57',
+    navy: '#1877F2',
     blue: '#1877F2',
     blueDark: '#0866D1',
-    yellow: '#F5C542',
-    background: '#F4F7FB',
+    yellow: '#FFFFFF',
+    background: '#F0F2F5',
     surface: '#FFFFFF',
-    text: '#17243B',
-    muted: '#737D8C',
-    border: '#E4EAF2',
+    text: '#1C1E21',
+    muted: '#65676B',
+    border: '#E4E6EB',
     danger: '#C62828',
     success: '#16834A'
   },
   radius: {
-    small: 10,
-    medium: 16,
-    large: 22
+    small: 8,
+    medium: 12,
+    large: 12
   },
   spacing: {
     xs: 6,
