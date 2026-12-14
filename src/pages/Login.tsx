@@ -191,14 +191,15 @@ export const Login: React.FC<LoginProps> = ({ onSuccess, onNavigateRegister, onB
 
         {onNavigateDownloadApp && (
           <div className="pt-1 flex justify-center">
-            <button
-              type="button"
-              onClick={onNavigateDownloadApp}
+            <a
+              href="https://github.com/oficialgabrielag-prog/konecta-online-ao/releases/download/v2.7.0-test/app-universal-release.apk"
+              target="_blank"
+              rel="noopener noreferrer"
               className="min-h-[44px] inline-flex items-center gap-2 px-4 py-2 rounded-xl border border-[#DDE2EA] hover:border-[#1877F2]/50 hover:bg-[#F0F6FF] text-xs font-semibold text-[#17243B] transition-colors cursor-pointer"
             >
               <img src="/icon-192.png" alt="App KONECTA" className="w-5 h-5 rounded-md object-cover" />
-              <span>Baixar App Android — versão de teste</span>
-            </button>
+              <span>Baixar o aplicativo Android</span>
+            </a>
           </div>
         )}
 
