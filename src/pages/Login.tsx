@@ -192,7 +192,7 @@ export const Login: React.FC<LoginProps> = ({ onSuccess, onNavigateRegister, onB
         {onNavigateDownloadApp && (
           <div className="pt-1 flex justify-center">
             <a
-              href="https://github.com/oficialgabrielag-prog/konecta-online-ao/actions/runs/49308013830/artifacts/16764961067"
+              href="https://github.com/oficialgabrielag-prog/konecta-online-ao/releases/download/v2.7.0-live/app-universal-release.apk"
               target="_blank"
               rel="noopener noreferrer"
               className="min-h-[44px] inline-flex items-center gap-2 px-4 py-2 rounded-xl border border-[#DDE2EA] hover:border-[#1877F2]/50 hover:bg-[#F0F6FF] text-xs font-semibold text-[#17243B] transition-colors cursor-pointer"
