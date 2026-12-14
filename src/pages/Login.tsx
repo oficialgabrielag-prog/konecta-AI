@@ -197,7 +197,7 @@ export const Login: React.FC<LoginProps> = ({ onSuccess, onNavigateRegister, onB
               className="min-h-[44px] inline-flex items-center gap-2 px-4 py-2 rounded-xl border border-[#DDE2EA] hover:border-[#1877F2]/50 hover:bg-[#F0F6FF] text-xs font-semibold text-[#17243B] transition-colors cursor-pointer"
             >
               <img src="/icon-192.png" alt="App KONECTA" className="w-5 h-5 rounded-md object-cover" />
-              <span>Baixar App KONECTA para Android</span>
+              <span>Baixar App Android — versão de teste</span>
             </button>
           </div>
         )}
