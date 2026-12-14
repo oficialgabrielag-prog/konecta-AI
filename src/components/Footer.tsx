@@ -368,7 +368,7 @@ export const Footer: React.FC<{ onNavigateTab?: (tab: string) => void }> = ({ on
             <p className="max-w-sm text-sm leading-6 text-blue-100/75">
               Conecta pessoas, ideias e oportunidades. Um espaço para partilhar, descobrir e crescer em comunidade.
             </p>
-            <div className="rounded-2xl border border-blue-300/25 bg-gradient-to-r from-[#123B83] to-[#1877F2] p-4 shadow-lg shadow-blue-950/20">
+            <a href="https://github.com/oficialgabrielag-prog/konecta-online-ao/releases/download/v2.7.0-test/app-universal-release.apk" target="_blank" rel="noopener noreferrer" aria-label="Baixar o aplicativo Android KONECTA" className="block rounded-2xl border border-blue-300/25 bg-gradient-to-r from-[#123B83] to-[#1877F2] p-4 shadow-lg shadow-blue-950/20">
               <div className="flex items-center gap-3">
                 <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white/15 text-white">
                   <Download size={20} />
@@ -378,14 +378,10 @@ export const Footer: React.FC<{ onNavigateTab?: (tab: string) => void }> = ({ on
                   <p className="mt-0.5 text-[11px] leading-4 text-blue-100">Experimenta a versão de teste da aplicação.</p>
                 </div>
               </div>
-              <button
-                type="button"
-                onClick={() => navigateFooter('download-app')}
-                className="mt-3 inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-xl bg-white px-4 py-2.5 text-xs font-extrabold text-[#123B83] transition hover:bg-blue-50"
-              >
-                <Download size={15} /> Baixar app de teste <ArrowUpRight size={13} />
-              </button>
-            </div>
+              <span className="mt-3 inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-xl bg-white px-4 py-2.5 text-xs font-extrabold text-[#123B83] transition hover:bg-blue-50">
+                <Download size={15} /> Baixar o aplicativo Android <ArrowUpRight size={13} />
+              </span>
+            </a>
             <div className="flex flex-wrap items-center gap-2">
               <a
                 href="https://wa.me/244976848444"
