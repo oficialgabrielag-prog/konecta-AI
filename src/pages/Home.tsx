@@ -36,7 +36,9 @@ import {
   Send,
   Menu as MenuIcon,
   Video,
-  Mail
+  Mail,
+  Smartphone,
+  Download
 } from 'lucide-react';
 import { formatDistanceToNow } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
@@ -2020,6 +2022,24 @@ export const Home: React.FC<HomeProps> = ({
                           )}
                         </AnimatePresence>
                       </article>
+                      {(postIdx + 1) % 4 === 0 && (
+                        <aside className="relative overflow-hidden rounded-2xl border border-blue-200 bg-gradient-to-br from-[#0B2B63] via-[#123B83] to-[#1877F2] p-4 text-white shadow-lg shadow-blue-900/10 sm:p-5" aria-label="Aplicação KONECTA para Android">
+                          <div className="absolute -right-8 -top-10 h-32 w-32 rounded-full bg-white/10 blur-2xl" aria-hidden="true" />
+                          <div className="relative flex items-start gap-3">
+                            <div className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-white/15 ring-1 ring-white/20">
+                              <Smartphone size={23} />
+                            </div>
+                            <div className="min-w-0 flex-1">
+                              <span className="text-[10px] font-extrabold uppercase tracking-[0.14em] text-blue-100">Descobre a experiência completa</span>
+                              <h3 className="mt-1 text-base font-extrabold leading-tight text-white">A KONECTA é melhor no Android.</h3>
+                              <p className="mt-1 text-xs leading-5 text-blue-100">A versão web tem acesso limitado a algumas experiências. Descarrega a aplicação para uma experiência mais completa e optimizada.</p>
+                            </div>
+                          </div>
+                          <a href="https://github.com/oficialgabrielag-prog/konecta-online-ao/releases/download/v1.0.0/konecta-universal.apk" target="_blank" rel="noopener noreferrer" className="relative mt-3 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-white px-4 py-2.5 text-xs font-extrabold text-[#123B83] transition hover:bg-blue-50 sm:w-auto">
+                            <Download size={16} /> Baixar aplicação Android <span aria-hidden="true">↗</span>
+                          </a>
+                        </aside>
+                      )}
                       {postIdx === 0 && renderRecommendedUsersCard('feed-rec-users')}
                       {inlineSuggestion && renderVerticalSuggestionCard(inlineSuggestion, `feed-${postIdx}`)}
                     </React.Fragment>
