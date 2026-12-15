@@ -566,6 +566,26 @@ export const Admin: React.FC<AdminProps> = ({ user, onOpenAuth, onNavigateTab })
     }
   };
 
+  const handleOpenVerificationDoc = async (path: string) => {
+    if (!path) return;
+    if (/^https?:\\/\\//i.test(path)) {
+      window.open(path, '_blank', 'noopener,noreferrer');
+      return;
+    }
+    setLoadingSignedUrl(path);
+    try {
+      const { data, error } = await supabase.storage
+        .from('konecta-verification-documents')
+        .createSignedUrl(path, 3600);
+      if (error || !data?.signedUrl) throw error || new Error('Documento indisponível.');
+      window.open(data.signedUrl, '_blank', 'noopener,noreferrer');
+    } catch (error: any) {
+      showToast(error?.message || 'Não foi possível abrir o documento de verificação.', 'error');
+    } finally {
+      setLoadingSignedUrl(null);
+    }
+  };
+
   const parseEvidenceMeta = (evidenceUrl: string) => {
     if (!evidenceUrl) return {};
     try {
@@ -2176,7 +2196,9 @@ export const Admin: React.FC<AdminProps> = ({ user, onOpenAuth, onNavigateTab })
                   {inspectItem.data.proof_path && (
                     <button
                       type="button"
-                      onClick={() => handleOpenDoc(inspectItem.data.proof_path)}
+                      onClick={() => Array.isArray(inspectItem.data.documentation_urls) && inspectItem.data.documentation_urls.length
+                        ? handleOpenVerificationDoc(inspectItem.data.proof_path)
+                        : handleOpenDoc(inspectItem.data.proof_path)}
                       className="p-3 rounded-xl border border-amber-200 bg-amber-50/50 hover:bg-amber-100/60 transition-colors flex items-center justify-between text-left text-xs font-bold text-amber-950"
                     >
                       <span className="flex items-center gap-1.5">
@@ -2184,6 +2206,23 @@ export const Admin: React.FC<AdminProps> = ({ user, onOpenAuth, onNavigateTab })
                       </span>
                       <ExternalLink size={13} className="text-amber-700" />
                     </button>
+                  )}
+
+                  {/* Documentos anexados pela galeria da aplicação nativa */}
+                  {inspectItem.type === 'profile' && Array.isArray(inspectItem.data.documentation_urls) && inspectItem.data.documentation_urls.length > 0 && (
+                    <div className="sm:col-span-2 rounded-xl border border-blue-100 bg-blue-50/60 p-3 space-y-2">
+                      <p className="text-[10px] font-black uppercase tracking-wider text-blue-800">Documentos enviados pela aplicação</p>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        {inspectItem.data.documentation_urls.map((path: string, index: number) => (
+                          <button key={path} type="button" disabled={loadingSignedUrl === path}
+                            onClick={() => handleOpenVerificationDoc(path)}
+                            className="p-3 rounded-xl border border-blue-100 bg-white hover:bg-blue-50 transition-colors flex items-center justify-between text-left text-xs font-bold text-konecta-navy disabled:opacity-60">
+                            <span className="flex items-center gap-2"><FileText size={14} className="text-blue-600" />{loadingSignedUrl === path ? 'A abrir…' : `Documento ${index + 1}`}</span>
+                            <ExternalLink size={13} className="text-blue-600" />
+                          </button>
+                        ))}
+                      </div>
+                    </div>
                   )}
 
                   {/* Documentos do perfil */}
