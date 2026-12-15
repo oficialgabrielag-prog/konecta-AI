@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { AlertCircle, ArrowLeft } from 'lucide-react';
+import { AlertCircle, ArrowLeft, Download, Smartphone, ShieldCheck } from 'lucide-react';
 import { d1Client } from '../lib/d1Client';
 import { KonectaCompanyPlatforms } from '../components/KonectaCompanyPlatforms';
 import { KonectaTurnstile } from '../components/KonectaTurnstile';
@@ -189,19 +189,27 @@ export const Login: React.FC<LoginProps> = ({ onSuccess, onNavigateRegister, onB
           </button>
         </div>
 
-        {onNavigateDownloadApp && (
-          <div className="pt-1 flex justify-center">
-            <a
-              href="https://github.com/oficialgabrielag-prog/konecta-online-ao/releases/download/v2.7.0-live/app-universal-release.apk"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="min-h-[44px] inline-flex items-center gap-2 px-4 py-2 rounded-xl border border-[#DDE2EA] hover:border-[#1877F2]/50 hover:bg-[#F0F6FF] text-xs font-semibold text-[#17243B] transition-colors cursor-pointer"
-            >
-              <img src="/icon-192.png" alt="App KONECTA" className="w-5 h-5 rounded-md object-cover" />
-              <span>Baixar o aplicativo Android</span>
-            </a>
+        <section className="relative overflow-hidden rounded-2xl border border-blue-200 bg-gradient-to-br from-[#0B2B63] via-[#123B83] to-[#1877F2] p-5 text-white shadow-xl shadow-blue-900/15">
+          <div className="absolute -right-8 -top-10 h-36 w-36 rounded-full bg-white/10 blur-2xl" aria-hidden="true" />
+          <div className="relative flex items-start gap-3">
+            <div className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-white/15 ring-1 ring-white/20">
+              <Smartphone size={25} />
+            </div>
+            <div className="min-w-0">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-[0.12em] text-blue-50">
+                <ShieldCheck size={12} /> Experiência recomendada
+              </span>
+              <h3 className="mt-2 text-lg font-extrabold leading-tight text-white">A KONECTA fica ainda melhor no Android.</h3>
+              <p className="mt-1.5 text-[13px] leading-5 text-blue-100">
+                A versão web tem acesso limitado a algumas experiências. Na aplicação Android encontras uma experiência mais completa, optimizada para o teu telemóvel.
+              </p>
+            </div>
           </div>
-        )}
+          <a href="https://github.com/oficialgabrielag-prog/konecta-online-ao/releases/download/v1.0.0/konecta-universal.apk" target="_blank" rel="noopener noreferrer" className="relative mt-4 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-white px-4 py-3 text-sm font-extrabold text-[#123B83] shadow-md transition hover:bg-blue-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">
+            <Download size={18} /> Baixar aplicação Android <span aria-hidden="true">↗</span>
+          </a>
+          <p className="relative mt-2 text-center text-[10px] text-blue-100/80">Download oficial • APK Universal • Android</p>
+        </section>
 
         <KonectaCompanyPlatforms variant="login" />
       </div>
