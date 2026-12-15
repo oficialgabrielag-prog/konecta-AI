@@ -751,7 +751,33 @@ export const Admin: React.FC<AdminProps> = ({ user, onOpenAuth, onNavigateTab })
   const totalPendingModeration = Math.max(metrics.reports + metrics.pendingModeration, pendingReportsCount + moderationQueue.length);
 
   return (
-    <div className="max-w-[1840px] mx-auto px-4 sm:px-6 lg:px-8 py-8 lg:py-16 space-y-8">
+    <div className="max-w-[1920px] mx-auto px-3 sm:px-5 xl:px-7 py-4 lg:py-5 flex flex-col lg:flex-row gap-5 min-h-[calc(100vh-72px)]">
+      <aside className="hidden lg:flex w-[248px] shrink-0 flex-col self-start sticky top-4 rounded-3xl border border-blue-100 bg-white p-4 shadow-sm">
+        <div className="px-2 pt-2 pb-4 border-b border-slate-100">
+          <div className="flex items-center gap-2"><span className="w-9 h-9 rounded-xl bg-blue-600 text-white grid place-items-center font-black text-lg">K</span><div><p className="text-sm font-black text-slate-900">KONECTA</p><p className="text-[10px] font-bold tracking-widest text-blue-600">ADMIN CENTER</p></div></div>
+          <p className="text-[11px] text-slate-500 mt-3">Centro de controlo da plataforma</p>
+        </div>
+        <div className="py-3 space-y-1">
+          {[
+            ['dashboard','Painel inicial'],['metrics','Métricas e atividade'],['users','Utilizadores'],['moderation','Moderação'],['reports','Denúncias'],['verification_plans','Verificação e planos'],['messages','Mensagens administrativas'],['email_campaigns','Campanhas de email'],['news','Destaques e novidades'],['music','Biblioteca de música'],['registry','Módulos da plataforma'],['rls_debug','Diagnóstico de acesso'],['apk','Aplicação Android'],['ai_agents','Agentes KONECTA AI'],['operations','Centro de operações'],['agent_workspace','Espaço de trabalho AI']
+          ].map(([id,label]) => (
+            <button key={id} type="button" onClick={() => setActiveTab(id as typeof activeTab)} className={`w-full min-h-10 px-3 py-2 rounded-xl flex items-center justify-between text-left text-xs font-bold transition-colors ${activeTab===id?'bg-blue-600 text-white shadow-sm':'text-slate-600 hover:bg-blue-50 hover:text-blue-700'}`}>
+              <span>{label}</span><span className={`text-[10px] ${activeTab===id?'text-blue-100':'text-slate-300'}`}>›</span>
+            </button>
+          ))}
+        </div>
+        <div className="mt-auto rounded-2xl bg-blue-50 border border-blue-100 p-3">
+          <p className="text-[10px] font-black uppercase tracking-wider text-blue-700">Estado do sistema</p>
+          <p className="text-xs font-bold text-slate-700 mt-1">Dados reais · Sincronização ativa</p>
+          <p className="text-[10px] text-slate-500 mt-1">Pendências: {metrics.pendingModeration + metrics.pendingVerifications + pendingReportsCount}</p>
+        </div>
+      </aside>
+      <main className="min-w-0 flex-1 space-y-6">
+        <div className="lg:hidden -mx-1 overflow-x-auto flex gap-2 pb-2">
+          {[
+            ['dashboard','Início'],['metrics','Métricas'],['users','Utilizadores'],['moderation','Moderação'],['reports','Denúncias'],['verification_plans','Verificação'],['messages','Mensagens'],['email_campaigns','Email'],['news','Destaques'],['music','Música'],['registry','Módulos'],['apk','Android'],['ai_agents','Agentes'],['operations','Operações'],['agent_workspace','Workspace']
+          ].map(([id,label])=><button key={id} type="button" onClick={()=>setActiveTab(id as typeof activeTab)} className={`shrink-0 rounded-full px-3 py-2 text-[11px] font-bold ${activeTab===id?'bg-blue-600 text-white':'bg-white border border-blue-100 text-slate-600'}`}>{label}</button>)}
+        </div>
       {activeTab === 'dashboard' ? (
         <>
           <header className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 border-b border-gray-100 pb-8">
@@ -2481,6 +2507,7 @@ export const Admin: React.FC<AdminProps> = ({ user, onOpenAuth, onNavigateTab })
         isOpen={savingNews}
         subtitle="A publicar destaque na plataforma."
       />
+      </main>
     </div>
   );
 };
