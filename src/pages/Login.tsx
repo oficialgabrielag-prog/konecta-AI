@@ -201,14 +201,14 @@ export const Login: React.FC<LoginProps> = ({ onSuccess, onNavigateRegister, onB
               </span>
               <h3 className="mt-2 text-lg font-extrabold leading-tight text-white">A KONECTA fica ainda melhor no Android.</h3>
               <p className="mt-1.5 text-[13px] leading-5 text-blue-100">
-                A versão web tem acesso limitado a algumas experiências. Na aplicação Android encontras uma experiência mais completa, optimizada para o teu telemóvel.
+                A versão web continua disponível, mas a aplicação Android oferece uma experiência mais completa e optimizada para o teu telemóvel, com conversas, chamadas, vídeos, música e biblioteca digital.
               </p>
             </div>
           </div>
-          <a href="https://github.com/oficialgabrielag-prog/konecta-online-ao/releases/download/v1.0.0/konecta-universal.apk" target="_blank" rel="noopener noreferrer" className="relative mt-4 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-white px-4 py-3 text-sm font-extrabold text-[#123B83] shadow-md transition hover:bg-blue-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">
+          <a href="https://github.com/oficialgabrielag-prog/konecta-online-ao/releases/download/v1.0.0/app-universal-release.apk" target="_blank" rel="noopener noreferrer" className="relative mt-4 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-white px-4 py-3 text-sm font-extrabold text-[#123B83] shadow-md transition hover:bg-blue-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">
             <Download size={18} /> Baixar aplicação Android <span aria-hidden="true">↗</span>
           </a>
-          <p className="relative mt-2 text-center text-[10px] text-blue-100/80">Download oficial • APK Universal • Android</p>
+          <p className="relative mt-2 text-center text-[10px] text-blue-100/80">Download oficial • APK Universal • v1.0.0 • Android</p>
         </section>
 
         <KonectaCompanyPlatforms variant="login" />

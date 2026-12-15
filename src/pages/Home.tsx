@@ -2032,11 +2032,11 @@ export const Home: React.FC<HomeProps> = ({
                             <div className="min-w-0 flex-1">
                               <span className="text-[10px] font-extrabold uppercase tracking-[0.14em] text-blue-100">Descobre a experiência completa</span>
                               <h3 className="mt-1 text-base font-extrabold leading-tight text-white">A KONECTA é melhor no Android.</h3>
-                              <p className="mt-1 text-xs leading-5 text-blue-100">A versão web tem acesso limitado a algumas experiências. Descarrega a aplicação para uma experiência mais completa e optimizada.</p>
+                              <p className="mt-1 text-xs leading-5 text-blue-100">A versão web continua disponível. Na aplicação Android tens uma experiência mais completa e optimizada, com conversas, chamadas, vídeos, música e biblioteca digital.</p>
                             </div>
                           </div>
-                          <a href="https://github.com/oficialgabrielag-prog/konecta-online-ao/releases/download/v1.0.0/konecta-universal.apk" target="_blank" rel="noopener noreferrer" className="relative mt-3 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-white px-4 py-2.5 text-xs font-extrabold text-[#123B83] transition hover:bg-blue-50 sm:w-auto">
-                            <Download size={16} /> Baixar aplicação Android <span aria-hidden="true">↗</span>
+                          <a href="https://github.com/oficialgabrielag-prog/konecta-online-ao/releases/download/v1.0.0/app-universal-release.apk" target="_blank" rel="noopener noreferrer" className="relative mt-3 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-white px-4 py-2.5 text-xs font-extrabold text-[#123B83] transition hover:bg-blue-50 sm:w-auto">
+                            <Download size={16} /> Baixar aplicação Android v1.0.0 <span aria-hidden="true">↗</span>
                           </a>
                         </aside>
                       )}

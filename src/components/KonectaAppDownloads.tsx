@@ -426,222 +426,69 @@ export function KonectaApkAdmin({ supabase }: Props) {
   );
 }
 
-export function KonectaApkDownload({ supabase }: Props) {
-  const [release, setRelease] = useState<Release | null>(null);
-  const [downloadUrl, setDownloadUrl] = useState("");
-  const [loading, setLoading] = useState(true);
-  const [downloading, setDownloading] = useState(false);
-  const [error, setError] = useState("");
+const APK_DOWNLOAD_URL = "https://github.com/oficialgabrielag-prog/konecta-online-ao/releases/download/v1.0.0/app-universal-release.apk";
+
+export function KonectaApkDownload(_props: Props) {
   const { isRunningInRealApp, isNativeAppInstalled, isRunningShortcut } = usePWAInstall();
   const isRealAppPresent = isRunningInRealApp || isNativeAppInstalled;
 
-  useEffect(() => {
-    async function loadLatest() {
-      try {
-        const { data, error } = await supabase
-          .from("app_releases")
-          .select("*")
-          .eq("status", "published")
-          .eq("platform", "android")
-          .order("version_code", { ascending: false })
-          .limit(1)
-          .maybeSingle();
-
-        if (error) {
-          setError("Não foi possível consultar a aplicação.");
-          setLoading(false);
-          return;
-        }
-
-        if (!data) {
-          setError("Ainda não existe uma versão publicada para Android.");
-          setLoading(false);
-          return;
-        }
-
-        const item = data as Release;
-        const { data: publicFile } = supabase.storage
-          .from(item.storage_bucket)
-          .getPublicUrl(item.storage_path);
-
-        setRelease(item);
-        setDownloadUrl(publicFile.publicUrl);
-        setLoading(false);
-      } catch (err: any) {
-        setError("Erro ao carregar os dados da versão.");
-        setLoading(false);
-      }
-    }
-
-    void loadLatest();
-  }, [supabase]);
-
-  const handleDownload = async () => {
-    if (!release || !downloadUrl || downloading) return;
-    setDownloading(true);
-
-    try {
-      void supabase.from("app_download_events").insert({
-        release_id: release.id,
-        platform: "android",
-        source: "konecta_site"
-      });
-
-      // Descarregamento seguro sem expor a URL na barra de navegação/hover
-      const targetFilename = release.file_name || `KONECTA-${release.version}.apk`;
-      await downloadFileSecurely(downloadUrl, targetFilename);
-    } catch (err) {
-      console.error("Falha no download:", err);
-    } finally {
-      setDownloading(false);
-    }
-  };
-
-  if (loading) {
-    return (
-      <div className="min-h-[50vh] flex items-center justify-center p-6 text-center">
-        <div className="space-y-3">
-          <Loader2 size={32} className="animate-spin text-[#1877F2] mx-auto" />
-          <p className="text-sm font-semibold text-[#65676B]">A carregar aplicação...</p>
-        </div>
-      </div>
-    );
-  }
-
-  if (!release) {
-    return (
-      <div className="min-h-[50vh] flex items-center justify-center p-6 text-center">
-        <div className="max-w-md bg-white p-6 rounded-2xl border border-[#E4E6EB] space-y-3">
-          <AlertCircle size={32} className="text-amber-500 mx-auto" />
-          <h3 className="text-base font-bold text-[#1C1E21]">Disponibilidade de Aplicação</h3>
-          <p className="text-xs text-[#65676B]">{error || "Nenhuma versão encontrada."}</p>
-        </div>
-      </div>
-    );
-  }
-
   return (
     <div className="max-w-2xl mx-auto px-4 py-8 space-y-6">
-      {/* Hero Card */}
-      <div className="bg-gradient-to-br from-[#0B1F44] to-[#123B83] text-white rounded-3xl p-6 sm:p-8 shadow-xl relative overflow-hidden">
+      <section className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#0B1F44] via-[#123B83] to-[#1877F2] p-6 text-white shadow-xl sm:p-8">
+        <div className="absolute -right-12 -top-12 h-48 w-48 rounded-full bg-white/10 blur-3xl" aria-hidden="true" />
         <div className="relative z-10 space-y-5">
-          <div className="flex items-start justify-between gap-4">
-            <div className="flex items-center gap-4">
-              <img
-                src="/icon-192.png"
-                alt="KONECTA App"
-                className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl shadow-lg border border-white/20 bg-[#0B1E3B] object-cover shrink-0"
-              />
-              <div className="space-y-1.5">
-                <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 backdrop-blur-md text-xs font-semibold text-[#E7F3FF]">
-                  <Smartphone size={14} />
-                  <span>App Oficial Android</span>
-                </div>
-                <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight leading-tight">
-                  KONECTA App
-                </h1>
-                <p className="text-xs sm:text-sm text-gray-200 font-medium">
-                  Ideias que unem. Pessoas que realizam.
-                </p>
-              </div>
+          <div className="flex items-center gap-4">
+            <img src="/icon-192.png" alt="KONECTA App" className="h-16 w-16 shrink-0 rounded-2xl border border-white/20 bg-[#0B1E3B] object-cover shadow-lg sm:h-20 sm:w-20" />
+            <div className="min-w-0 space-y-1.5">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1 text-xs font-semibold text-[#E7F3FF]">
+                <Smartphone size={14} /> App oficial Android
+              </span>
+              <h1 className="text-2xl font-extrabold tracking-tight sm:text-3xl">KONECTA para Android</h1>
+              <p className="text-xs font-medium text-blue-100 sm:text-sm">Ideias que unem. Pessoas que realizam.</p>
             </div>
           </div>
-
           {isRealAppPresent && (
-            <div className="p-3.5 rounded-2xl bg-emerald-500/20 border border-emerald-300/35 flex items-start gap-3 text-left">
-              <CheckCircle size={20} className="text-emerald-300 shrink-0 mt-0.5" />
+            <div className="flex items-start gap-3 rounded-2xl border border-emerald-300/35 bg-emerald-500/20 p-3.5 text-left">
+              <CheckCircle size={20} className="mt-0.5 shrink-0 text-emerald-300" />
               <div className="space-y-0.5 text-xs">
-                <p className="font-bold text-white text-sm">
-                  App KONECTA já instalada neste dispositivo
-                </p>
-                <p className="text-emerald-100 leading-relaxed">
-                  {isRunningInRealApp
-                    ? "Estás a utilizar a aplicação nativa oficial KONECTA neste momento."
-                    : "Detetámos que a aplicação oficial KONECTA já está instalada no teu telemóvel (não se trata apenas de um atalho do navegador)."}
-                </p>
+                <p className="text-sm font-bold text-white">A aplicação KONECTA já está instalada</p>
+                <p className="leading-relaxed text-emerald-100">{isRunningInRealApp ? "Estás a utilizar a aplicação nativa oficial KONECTA." : "Este dispositivo já tem a aplicação oficial KONECTA instalada."}</p>
               </div>
             </div>
           )}
-
           {!isRealAppPresent && isRunningShortcut && (
-            <div className="p-3.5 rounded-2xl bg-amber-500/20 border border-amber-300/35 flex items-start gap-3 text-left">
-              <AlertCircle size={20} className="text-amber-300 shrink-0 mt-0.5" />
+            <div className="flex items-start gap-3 rounded-2xl border border-amber-300/35 bg-amber-500/20 p-3.5 text-left">
+              <AlertCircle size={20} className="mt-0.5 shrink-0 text-amber-300" />
               <div className="space-y-0.5 text-xs">
-                <p className="font-bold text-white text-sm">
-                  Estás a usar um atalho do navegador
-                </p>
-                <p className="text-amber-100 leading-relaxed">
-                  Este ícone é apenas um atalho Web e não a App oficial instalada no Android. Descarrega abaixo para instalar a App KONECTA real.
-                </p>
+                <p className="text-sm font-bold text-white">Estás a usar um atalho do navegador</p>
+                <p className="leading-relaxed text-amber-100">O atalho Web não substitui a aplicação Android. Instala a aplicação oficial para uma experiência mais completa.</p>
               </div>
             </div>
           )}
-
-          <div className="pt-2 border-t border-white/10 flex flex-wrap items-center gap-4 text-xs text-gray-300">
-            <span>Versão: <strong className="text-white">{release.version}</strong></span>
-            <span>·</span>
-            {release.file_size_bytes && (
-              <span>Tamanho: <strong className="text-white">{(release.file_size_bytes / 1048576).toFixed(2)} MB</strong></span>
-            )}
-            <span>·</span>
-            <span className="flex items-center gap-1">
-              <ShieldCheck size={14} className="text-emerald-400" />
-              <span>Verificado</span>
-            </span>
+          <div className="flex flex-wrap items-center gap-2 text-xs text-blue-100">
+            <span className="rounded-full border border-white/20 bg-white/10 px-3 py-1.5">Versão 1.0.0</span>
+            <span className="rounded-full border border-white/20 bg-white/10 px-3 py-1.5">APK Universal</span>
+            <span className="rounded-full border border-white/20 bg-white/10 px-3 py-1.5"><ShieldCheck size={13} className="mr-1 inline text-emerald-300" /> Android</span>
           </div>
-
-          {release.release_notes && (
-            <div className="p-3.5 rounded-xl bg-white/5 border border-white/10 text-xs text-gray-200 space-y-1">
-              <span className="font-bold text-white block">Novidades da versão:</span>
-              <p className="leading-relaxed">{release.release_notes}</p>
-            </div>
-          )}
-
-          <div className="pt-1 flex flex-wrap items-center gap-3">
-            <button
-              type="button"
-              onClick={handleDownload}
-              disabled={downloading}
-              className={`w-full sm:w-auto px-8 py-3.5 rounded-2xl font-bold text-sm flex items-center justify-center gap-2.5 transition-all active:scale-95 cursor-pointer ${
-                isRealAppPresent
-                  ? "bg-white/15 hover:bg-white/25 text-white border border-white/25"
-                  : "bg-[#1877F2] hover:bg-[#0866D1] text-white shadow-lg shadow-blue-500/30"
-              }`}
-            >
-              {downloading ? (
-                <>
-                  <Loader2 size={18} className="animate-spin" />
-                  <span>A preparar transferência segura...</span>
-                </>
-              ) : isRealAppPresent ? (
-                <>
-                  <RefreshCw size={18} />
-                  <span>ATUALIZAR OU BAIXAR APP NOVAMENTE</span>
-                </>
-              ) : (
-                <>
-                  <Download size={18} />
-                  <span>BAIXAR KONECTA APP</span>
-                </>
-              )}
-            </button>
+          <div className="space-y-2">
+            <h2 className="text-lg font-extrabold leading-tight sm:text-xl">Mais KONECTA, directamente no teu telemóvel.</h2>
+            <p className="max-w-xl text-sm leading-relaxed text-blue-100">A aplicação Android oferece uma experiência mais completa e optimizada para conversas, chamadas, vídeos, música, biblioteca digital e restantes funcionalidades da plataforma.</p>
           </div>
+          <a href={APK_DOWNLOAD_URL} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-14 w-full items-center justify-center gap-2.5 rounded-2xl bg-white px-6 py-4 text-sm font-extrabold text-[#123B83] shadow-lg transition hover:bg-blue-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white sm:w-auto">
+            <Download size={19} /> Baixar APK Universal v1.0.0 <span aria-hidden="true">↗</span>
+          </a>
+          <p className="text-center text-[11px] text-blue-100/80 sm:text-left">Download oficial • GitHub Releases • Android</p>
         </div>
-      </div>
-
-      {/* Instructions Card */}
-      <div className="bg-white rounded-2xl border border-[#E4E6EB] p-5 sm:p-6 shadow-xs space-y-3">
-        <h3 className="text-sm font-bold text-[#1C1E21] flex items-center gap-2">
-          <FileText size={16} className="text-[#1877F2]" />
-          <span>Instruções de Instalação da App</span>
-        </h3>
-        <ol className="text-xs text-[#65676B] space-y-2 list-decimal list-inside leading-relaxed">
-          <li>Clica no botão <strong>BAIXAR KONECTA APP</strong> para transferir o instalador diretamente para o teu telemóvel.</li>
-          <li>Quando a transferência terminar, toca no ficheiro descarregado a partir das notificações ou pasta de Transferências.</li>
-          <li>Se o Android solicitar autorização para instalar aplicações para este navegador, concede a permissão.</li>
-          <li>Conclui a instalação e abre a App KONECTA para acederes a toda a rede.</li>
+      </section>
+      <section className="space-y-3 rounded-2xl border border-[#E4E6EB] bg-white p-5 shadow-xs sm:p-6">
+        <h3 className="flex items-center gap-2 text-sm font-bold text-[#1C1E21]"><FileText size={16} className="text-[#1877F2]" /> Instruções de instalação</h3>
+        <ol className="list-inside list-decimal space-y-2 text-xs leading-relaxed text-[#65676B]">
+          <li>Toca em <strong>Baixar APK Universal v1.0.0</strong> para abrir o download oficial.</li>
+          <li>Quando terminar, abre o ficheiro APK através das notificações ou da pasta Transferências.</li>
+          <li>Se o Android pedir autorização para instalar aplicações desta origem, concede a permissão.</li>
+          <li>Conclui a instalação e abre a KONECTA para acederes à experiência Android.</li>
         </ol>
-      </div>
+      </section>
     </div>
   );
 }
