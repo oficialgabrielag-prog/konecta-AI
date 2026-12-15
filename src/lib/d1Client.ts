@@ -6019,7 +6019,7 @@ export const d1Client: any = {
         if (!error && data && data.length > 0) {
           const formatted = data.map((item: any) => ({
             ...item,
-            target_type: item.account_type || item.target_type || (item.id === 'organization' ? 'organization' : 'profile')
+            target_type: item.account_type === 'personal' ? 'profile' : (item.account_type || item.target_type || (item.id === 'organization' ? 'organization' : 'profile'))
           }));
           return { data: wrapArray(formatted), error: null };
         }
@@ -6055,7 +6055,7 @@ export const d1Client: any = {
       const { data: existing } = await supabase
         .from('verification_pricing')
         .select('*')
-        .eq('account_type', accountType)
+        .eq('account_type', accountType === 'profile' ? 'personal' : accountType)
         .maybeSingle();
 
       if (existing) {
@@ -6074,7 +6074,7 @@ export const d1Client: any = {
         const { data, error } = await supabase
           .from('verification_pricing')
           .insert({
-            account_type: accountType,
+            account_type: accountType === 'profile' ? 'personal' : accountType,
             price_amount: Number(priceAmount),
             currency: 'Kz',
             duration_days: Number(durationDays),
