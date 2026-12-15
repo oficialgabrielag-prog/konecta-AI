@@ -568,7 +568,7 @@ export const Admin: React.FC<AdminProps> = ({ user, onOpenAuth, onNavigateTab })
 
   const handleOpenVerificationDoc = async (path: string) => {
     if (!path) return;
-    if (/^https?:\\/\\//i.test(path)) {
+    if (/^https?:\/\//i.test(path)) {
       window.open(path, '_blank', 'noopener,noreferrer');
       return;
     }
