@@ -8,17 +8,52 @@
     <link rel="dns-prefetch" href="https://res.cloudinary.com">
     <link rel="preconnect" href="https://rrczdshxyuamtomuswmv.supabase.co" crossorigin>
     <link rel="dns-prefetch" href="https://rrczdshxyuamtomuswmv.supabase.co">
-    <meta name="description" content="Plataforma de inovação, desafios, projetos e comunidade em Angola." />
+    <meta name="description" content="Plataforma angolana que conecta pessoas, ideias, talentos e organizações." />
     <meta property="og:title" content="KONECTA — Ideias que unem. Pessoas que realizam." />
-    <meta property="og:description" content="Plataforma de inovação, desafios, projetos e comunidade em Angola." />
+    <meta property="og:description" content="Plataforma angolana que conecta pessoas, ideias, talentos e organizações." />
     <meta property="og:type" content="website" />
     <link rel="canonical" href="https://konectaangola.online" />
     <meta property="og:url" content="https://konectaangola.online" />
     <meta property="og:image" content="https://konectaangola.online/og-image.png" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="KONECTA — Ideias que unem. Pessoas que realizam." />
-    <meta name="twitter:description" content="Plataforma de inovação, desafios, projetos e comunidade em Angola." />
+    <meta name="twitter:description" content="Plataforma angolana que conecta pessoas, ideias, talentos e organizações." />
     <meta name="twitter:image" content="https://konectaangola.online/og-image.png" />
+    <script>
+      (function () {
+        var path = window.location.pathname.replace(/\\/+$/, '') || '/';
+        var pages = {
+          '/': ['KONECTA — Ideias que unem. Pessoas que realizam.', 'Plataforma angolana que conecta pessoas, ideias, talentos e organizações.'],
+          '/organizations': ['Organizações | KONECTA Angola', 'Descubra organizações, associações, instituições e iniciativas que fazem parte da rede KONECTA em Angola.'],
+          '/projects': ['Projetos | KONECTA Angola', 'Conheça projetos, iniciativas e soluções partilhadas pela comunidade KONECTA.'],
+          '/challenges': ['Desafios | KONECTA Angola', 'Descubra desafios e oportunidades para apresentar ideias, colaborar e criar impacto em Angola.'],
+          '/communities': ['Comunidades | KONECTA Angola', 'Encontre comunidades e grupos para trocar conhecimentos e construir ligações na KONECTA.'],
+          '/events': ['Eventos | KONECTA Angola', 'Acompanhe eventos, encontros e atividades divulgados na plataforma KONECTA.'],
+          '/library': ['Biblioteca Digital | KONECTA Angola', 'Explore livros e recursos digitais partilhados na biblioteca da KONECTA.'],
+          '/videos': ['Vídeos | KONECTA Angola', 'Descubra vídeos e conteúdos audiovisuais publicados na comunidade KONECTA.'],
+          '/highlights': ['Destaques | KONECTA Angola', 'Veja publicações em destaque na plataforma KONECTA.'],
+          '/help': ['Ajuda e Suporte | KONECTA Angola', 'Encontre orientações e apoio para utilizar a plataforma KONECTA.'],
+          '/privacy': ['Política de Privacidade | KONECTA Angola', 'Consulte a política de privacidade e saiba como a KONECTA trata os dados dos utilizadores.']
+        };
+        var page = pages[path] || pages['/'];
+        document.title = page[0];
+        var description = document.querySelector('meta[name="description"]');
+        var ogTitle = document.querySelector('meta[property="og:title"]');
+        var ogDescription = document.querySelector('meta[property="og:description"]');
+        var ogUrl = document.querySelector('meta[property="og:url"]');
+        var twitterTitle = document.querySelector('meta[name="twitter:title"]');
+        var twitterDescription = document.querySelector('meta[name="twitter:description"]');
+        var canonical = document.querySelector('link[rel="canonical"]');
+        var canonicalUrl = 'https://konectaangola.online' + path;
+        if (description) description.setAttribute('content', page[1]);
+        if (ogTitle) ogTitle.setAttribute('content', page[0]);
+        if (ogDescription) ogDescription.setAttribute('content', page[1]);
+        if (ogUrl) ogUrl.setAttribute('content', canonicalUrl);
+        if (twitterTitle) twitterTitle.setAttribute('content', page[0]);
+        if (twitterDescription) twitterDescription.setAttribute('content', page[1]);
+        if (canonical) canonical.setAttribute('href', canonicalUrl);
+      })();
+    </script>
     <meta name="theme-color" content="#102D57" />
     <meta name="msapplication-TileColor" content="#102D57" />
     <meta name="mobile-web-app-capable" content="yes" />
@@ -37,7 +72,7 @@
       "name": "KONECTA",
       "applicationCategory": "SocialNetworkingApplication",
       "operatingSystem": "All",
-      "description": "Plataforma de inovação, desafios, projetos e comunidade em Angola.",
+      "description": "Plataforma angolana que conecta pessoas, ideias, talentos e organizações.",
       "offers": {
         "@type": "Offer",
         "price": "0",
