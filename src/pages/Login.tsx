@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { motion } from 'motion/react';
 import { AlertCircle, ArrowLeft, Download, Smartphone, ShieldCheck } from 'lucide-react';
 import { d1Client } from '../lib/d1Client';
 import { KonectaCompanyPlatforms } from '../components/KonectaCompanyPlatforms';
@@ -189,26 +190,27 @@ export const Login: React.FC<LoginProps> = ({ onSuccess, onNavigateRegister, onB
           </button>
         </div>
 
-        <section className="relative overflow-hidden rounded-2xl border border-blue-200 bg-gradient-to-br from-[#0B2B63] via-[#123B83] to-[#1877F2] p-5 text-white shadow-xl shadow-blue-900/15">
-          <div className="absolute -right-8 -top-10 h-36 w-36 rounded-full bg-white/10 blur-2xl" aria-hidden="true" />
-          <div className="relative flex items-start gap-3">
-            <div className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-white/15 ring-1 ring-white/20">
-              <Smartphone size={25} />
-            </div>
-            <div className="min-w-0">
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-[0.12em] text-blue-50">
-                <ShieldCheck size={12} /> Já disponível na Uptodown
-              </span>
-              <h3 className="mt-2 text-lg font-extrabold leading-tight text-white">A KONECTA fica ainda melhor no Android.</h3>
-              <p className="mt-1.5 text-[13px] leading-5 text-blue-100">
-                A versão web continua disponível, mas a aplicação Android oferece uma experiência mais completa e optimizada para o teu telemóvel, com conversas, chamadas, vídeos, música e biblioteca digital.
-              </p>
-            </div>
+        <section className="relative overflow-hidden rounded-2xl border border-[#D7E6F7] bg-white shadow-lg shadow-blue-950/8">
+          <div className="relative h-[132px] overflow-hidden bg-[#0B2B63] sm:h-[148px]">
+            <motion.img src="https://res.cloudinary.com/qe3ptsoj/image/upload/f_auto,q_auto,w_1200/v1797453288/konecta/web-promotion/konecta-community-download-banner.webp" alt="Amigos a partilhar um momento e a descobrir conteúdos no telemóvel" loading="lazy" animate={{ scale: [1, 1.045, 1] }} transition={{ duration: 18, repeat: Infinity, ease: 'easeInOut' }} className="absolute inset-0 h-full w-full object-cover object-center" />
+            <div className="absolute inset-0 bg-gradient-to-r from-[#071A36]/80 via-[#071A36]/35 to-transparent" />
+            <span className="absolute bottom-3 left-4 inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-[#071A36]/65 px-3 py-1.5 text-[10px] font-bold uppercase tracking-[0.12em] text-white backdrop-blur-sm">
+              <ShieldCheck size={12} /> Já disponível na Uptodown
+            </span>
           </div>
-          <a href="https://konecta.en.uptodown.com/android" target="_blank" rel="noopener noreferrer" className="relative mt-4 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-white px-4 py-3 text-sm font-extrabold text-[#123B83] shadow-md transition hover:bg-blue-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">
-            <Download size={18} /> Instalar pela Uptodown <span aria-hidden="true">↗</span>
-          </a>
-          <p className="relative mt-2 text-center text-[10px] text-blue-100/80">Download oficial • Uptodown • Android</p>
+          <div className="p-4 sm:p-5">
+            <div className="flex items-start gap-3">
+              <div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[#EAF3FF] text-[#1260D8]"><Smartphone size={21} /></div>
+              <div className="min-w-0">
+                <h3 className="text-base font-extrabold leading-tight text-[#123B83]">Leva a KONECTA contigo.</h3>
+                <p className="mt-1 text-[13px] leading-5 text-[#52647D]">Instala a aplicação Android e continua a conectar-te a pessoas, ideias e oportunidades onde estiveres.</p>
+              </div>
+            </div>
+            <a href="https://konecta.en.uptodown.com/android" target="_blank" rel="noopener noreferrer" className="mt-4 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-[#1260D8] px-4 py-3 text-sm font-extrabold text-white shadow-sm transition hover:bg-[#0B4FB8] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1260D8]">
+              <Download size={17} /> Ver aplicação na Uptodown <span aria-hidden="true">↗</span>
+            </a>
+            <p className="mt-2 text-center text-[10px] text-[#718198]">Página oficial de download • Android</p>
+          </div>
         </section>
 
         <KonectaCompanyPlatforms variant="login" />

@@ -2029,21 +2029,15 @@ export const Home: React.FC<HomeProps> = ({
                               <span className="inline-flex items-center gap-1.5 rounded-full bg-[#20B8D5]/15 px-3 py-1 text-[10px] font-extrabold uppercase tracking-[0.14em] text-[#70E5F5]">
                                 <Download size={12} /> Já disponível na Uptodown
                               </span>
-                              <h3 className="mt-3 text-xl font-extrabold leading-tight text-white">A KONECTA chegou à Uptodown!</h3>
-                              <p className="mt-2 text-sm leading-6 text-blue-100">Instala a aplicação Android e conecta-te a pessoas, ideias, talentos e oportunidades em Angola.</p>
+                              <h3 className="mt-3 text-xl font-extrabold leading-tight text-white">Conecta-te com a KONECTA, onde estiveres.</h3>
+                              <p className="mt-2 text-sm leading-6 text-blue-100">A tua comunidade, conversas e oportunidades acompanham-te no Android. Descobre a aplicação na Uptodown.</p>
                               <a href="https://konecta.en.uptodown.com/android" target="_blank" rel="noopener noreferrer" className="mt-4 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-white px-5 py-3 text-sm font-extrabold text-[#123B83] transition hover:bg-blue-50 sm:w-auto">
-                                Instalar agora <Download size={16} /> <span aria-hidden="true">↗</span>
+                                Conhecer a aplicação <Download size={16} /> <span aria-hidden="true">↗</span>
                               </a>
                               <span className="mt-2 text-[10px] text-blue-200/75">Download para Android • Uptodown</span>
                             </div>
-                            <div className="relative min-h-[190px] overflow-hidden sm:min-h-[230px]">
-                              <img
-                                src="https://commons.wikimedia.org/wiki/Special:Redirect/file/Group_of_young_African_men_socializing_and_smiling_while_seated_around_a_long_wooden_table_in_an_open-air_restaurant_setting_in_Angola._The_image_captures_informal_camaraderie,_friendship,_and_contemporary_urban_lifestyle,_with_visible.jpg"
-                                alt="Jovens angolanos a conviver e a partilhar momentos em comunidade"
-                                loading="lazy"
-                                referrerPolicy="no-referrer"
-                                className="absolute inset-0 h-full w-full object-cover"
-                              />
+                            <div className="relative min-h-[156px] overflow-hidden sm:min-h-[176px]">
+                              <motion.img src="https://res.cloudinary.com/qe3ptsoj/image/upload/f_auto,q_auto,w_1200/v1797453288/konecta/web-promotion/konecta-community-download-banner.webp" alt="Amigos a partilhar um momento e a descobrir conteúdos no telemóvel" loading="lazy" animate={{ scale: [1, 1.04, 1] }} transition={{ duration: 20, repeat: Infinity, ease: 'easeInOut' }} className="absolute inset-0 h-full w-full object-cover object-center" />
                               <div className="absolute inset-0 bg-gradient-to-r from-[#071A36]/30 via-transparent to-black/10 sm:bg-gradient-to-l sm:from-[#071A36]/5 sm:to-transparent" />
                               <span className="absolute bottom-3 right-3 rounded-full bg-[#071A36]/80 px-3 py-1.5 text-[10px] font-bold text-white backdrop-blur-sm">Ideias que unem. Pessoas que realizam.</span>
                             </div>
