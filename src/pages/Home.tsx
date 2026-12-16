@@ -2023,21 +2023,31 @@ export const Home: React.FC<HomeProps> = ({
                         </AnimatePresence>
                       </article>
                       {(postIdx + 1) % 4 === 0 && (
-                        <aside className="relative overflow-hidden rounded-2xl border border-blue-200 bg-gradient-to-br from-[#0B2B63] via-[#123B83] to-[#1877F2] p-4 text-white shadow-lg shadow-blue-900/10 sm:p-5" aria-label="Aplicação KONECTA para Android">
-                          <div className="absolute -right-8 -top-10 h-32 w-32 rounded-full bg-white/10 blur-2xl" aria-hidden="true" />
-                          <div className="relative flex items-start gap-3">
-                            <div className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-white/15 ring-1 ring-white/20">
-                              <Smartphone size={23} />
+                        <aside className="relative overflow-hidden rounded-2xl border border-blue-200 bg-[#071A36] text-white shadow-xl shadow-blue-950/15" aria-label="KONECTA disponível para Android na Uptodown">
+                          <div className="grid grid-cols-1 sm:grid-cols-[minmax(0,1fr)_minmax(180px,0.82fr)]">
+                            <div className="relative z-10 flex flex-col items-start justify-center p-5 sm:p-6">
+                              <span className="inline-flex items-center gap-1.5 rounded-full bg-[#20B8D5]/15 px-3 py-1 text-[10px] font-extrabold uppercase tracking-[0.14em] text-[#70E5F5]">
+                                <Download size={12} /> Já disponível na Uptodown
+                              </span>
+                              <h3 className="mt-3 text-xl font-extrabold leading-tight text-white">A KONECTA chegou à Uptodown!</h3>
+                              <p className="mt-2 text-sm leading-6 text-blue-100">Instala a aplicação Android e conecta-te a pessoas, ideias, talentos e oportunidades em Angola.</p>
+                              <a href="https://konecta.en.uptodown.com/android" target="_blank" rel="noopener noreferrer" className="mt-4 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-white px-5 py-3 text-sm font-extrabold text-[#123B83] transition hover:bg-blue-50 sm:w-auto">
+                                Instalar agora <Download size={16} /> <span aria-hidden="true">↗</span>
+                              </a>
+                              <span className="mt-2 text-[10px] text-blue-200/75">Download para Android • Uptodown</span>
                             </div>
-                            <div className="min-w-0 flex-1">
-                              <span className="text-[10px] font-extrabold uppercase tracking-[0.14em] text-blue-100">Descobre a experiência completa</span>
-                              <h3 className="mt-1 text-base font-extrabold leading-tight text-white">A KONECTA é melhor no Android.</h3>
-                              <p className="mt-1 text-xs leading-5 text-blue-100">A versão web continua disponível. Na aplicação Android tens uma experiência mais completa e optimizada, com conversas, chamadas, vídeos, música e biblioteca digital.</p>
+                            <div className="relative min-h-[190px] overflow-hidden sm:min-h-[230px]">
+                              <img
+                                src="https://commons.wikimedia.org/wiki/Special:Redirect/file/Group_of_young_African_men_socializing_and_smiling_while_seated_around_a_long_wooden_table_in_an_open-air_restaurant_setting_in_Angola._The_image_captures_informal_camaraderie,_friendship,_and_contemporary_urban_lifestyle,_with_visible.jpg"
+                                alt="Jovens angolanos a conviver e a partilhar momentos em comunidade"
+                                loading="lazy"
+                                referrerPolicy="no-referrer"
+                                className="absolute inset-0 h-full w-full object-cover"
+                              />
+                              <div className="absolute inset-0 bg-gradient-to-r from-[#071A36]/30 via-transparent to-black/10 sm:bg-gradient-to-l sm:from-[#071A36]/5 sm:to-transparent" />
+                              <span className="absolute bottom-3 right-3 rounded-full bg-[#071A36]/80 px-3 py-1.5 text-[10px] font-bold text-white backdrop-blur-sm">Ideias que unem. Pessoas que realizam.</span>
                             </div>
                           </div>
-                          <a href="https://github.com/oficialgabrielag-prog/konecta-online-ao/releases/download/v1.0.0/app-universal-release.apk" target="_blank" rel="noopener noreferrer" className="relative mt-3 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-white px-4 py-2.5 text-xs font-extrabold text-[#123B83] transition hover:bg-blue-50 sm:w-auto">
-                            <Download size={16} /> Baixar aplicação Android v1.0.0 <span aria-hidden="true">↗</span>
-                          </a>
                         </aside>
                       )}
                       {postIdx === 0 && renderRecommendedUsersCard('feed-rec-users')}
