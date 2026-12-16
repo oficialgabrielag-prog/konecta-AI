@@ -62,14 +62,14 @@ function replaceTag(html, pattern, replacement) {
 for (const [route, page] of Object.entries(pages)) {
   const canonical = `https://konectaangola.online${route === '/' ? '/' : route}`;
   let html = baseHtml;
-  html = replaceTag(html, /<title>[^<]*<\\/title>/i, `<title>${escapeHtml(page.title)}</title>`);
-  html = replaceTag(html, /<meta\\s+name="description"[^>]*>/i, `<meta name="description" content="${escapeHtml(page.description)}" />`);
-  html = replaceTag(html, /<meta\\s+property="og:title"[^>]*>/i, `<meta property="og:title" content="${escapeHtml(page.title)}" />`);
-  html = replaceTag(html, /<meta\\s+property="og:description"[^>]*>/i, `<meta property="og:description" content="${escapeHtml(page.description)}" />`);
-  html = replaceTag(html, /<meta\\s+property="og:url"[^>]*>/i, `<meta property="og:url" content="${canonical}" />`);
-  html = replaceTag(html, /<meta\\s+name="twitter:title"[^>]*>/i, `<meta name="twitter:title" content="${escapeHtml(page.title)}" />`);
-  html = replaceTag(html, /<meta\\s+name="twitter:description"[^>]*>/i, `<meta name="twitter:description" content="${escapeHtml(page.description)}" />`);
-  html = replaceTag(html, /<link\\s+rel="canonical"[^>]*>/i, `<link rel="canonical" href="${canonical}" />`);
+  html = replaceTag(html, /<title>[^<]*[<][/]title>/i, `<title>${escapeHtml(page.title)}</title>`);
+  html = replaceTag(html, /<meta[ ]+name="description"[^>]*>/i, `<meta name="description" content="${escapeHtml(page.description)}" />`);
+  html = replaceTag(html, /<meta[ ]+property="og:title"[^>]*>/i, `<meta property="og:title" content="${escapeHtml(page.title)}" />`);
+  html = replaceTag(html, /<meta[ ]+property="og:description"[^>]*>/i, `<meta property="og:description" content="${escapeHtml(page.description)}" />`);
+  html = replaceTag(html, /<meta[ ]+property="og:url"[^>]*>/i, `<meta property="og:url" content="${canonical}" />`);
+  html = replaceTag(html, /<meta[ ]+name="twitter:title"[^>]*>/i, `<meta name="twitter:title" content="${escapeHtml(page.title)}" />`);
+  html = replaceTag(html, /<meta[ ]+name="twitter:description"[^>]*>/i, `<meta name="twitter:description" content="${escapeHtml(page.description)}" />`);
+  html = replaceTag(html, /<link[ ]+rel="canonical"[^>]*>/i, `<link rel="canonical" href="${canonical}" />`);
 
   const routeDir = route === '/' ? outputDir : path.join(outputDir, route.slice(1));
   await mkdir(routeDir, { recursive: true });
