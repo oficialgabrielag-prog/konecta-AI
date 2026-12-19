@@ -1737,6 +1737,7 @@ export const Home: React.FC<HomeProps> = ({
                     const isLiked = userLikes[post.id] ?? Boolean(post.is_liked);
                     const isBookmarked = userBookmarks[post.id];
                     const authorId = post.user_id || (post as any).author_id;
+                    const isMedlinkPost = (post as any).origin === 'medlink';
                     const isFollowingAuthor = authorId ? followingSet.has(authorId) : false;
                     const authorName = post.profiles?.full_name || post.profiles?.display_name || 'Membro Konecta';
                     const timeLabel = formatDistanceToNow(new Date(post.created_at), { addSuffix: true, locale: ptBR });
@@ -1753,12 +1754,18 @@ export const Home: React.FC<HomeProps> = ({
                       <React.Fragment key={`post-wrap-${post.id}`}>
                       <article
                         key={`post-${post.id}`}
-                        className="bg-white border-y sm:border border-[#E4E6EB] sm:rounded-xl shadow-[0_1px_2px_rgba(0,0,0,0.05)] overflow-hidden"
+                        onClick={(event) => {
+                          if (!isMedlinkPost) return;
+                          const target = event.target as HTMLElement;
+                          if (target.closest('button, a, input, textarea, video')) return;
+                          openMedlinkPost();
+                        }}
+                        className={`bg-white border-y sm:border border-[#E4E6EB] sm:rounded-xl shadow-[0_1px_2px_rgba(0,0,0,0.05)] overflow-hidden ${isMedlinkPost ? 'cursor-pointer' : ''}`}
                       >
                         {/* Author Header */}
                         <div className="px-4 pt-3.5 pb-2.5 flex items-center justify-between gap-2">
                           <div
-                            onClick={() => authorId && onSelectUser(authorId)}
+                            onClick={() => isMedlinkPost ? openMedlinkPost() : authorId && onSelectUser(authorId)}
                             className="flex items-center gap-2.5 text-left group/author cursor-pointer min-w-0"
                           >
                             <StoryRingAvatar
@@ -1800,10 +1807,10 @@ export const Home: React.FC<HomeProps> = ({
                           </div>
 
                           <div className="flex items-center gap-1 shrink-0">
-                            {user?.id && authorId && user.id === authorId && (
+                            {!isMedlinkPost && user?.id && authorId && user.id === authorId && (
                               <PromotePostButton postId={post.id} supabase={supabase} />
                             )}
-                            {authorId && user?.id !== authorId && (
+                            {!isMedlinkPost && authorId && user?.id !== authorId && (
                               <FollowButton
                                 variant="inline"
                                 isFollowing={isFollowingAuthor}
@@ -1811,7 +1818,7 @@ export const Home: React.FC<HomeProps> = ({
                                 onToggle={() => handleToggleFollowAuthor(authorId)}
                               />
                             )}
-                            <ContentMenu
+                            {!isMedlinkPost && <ContentMenu
                               targetId={post.id}
                               targetType="post"
                               isOwner={user?.id === authorId}
@@ -1830,7 +1837,7 @@ export const Home: React.FC<HomeProps> = ({
                                 authorName,
                                 thumbnail: post.image_url || undefined
                               })}
-                            />
+                            />}
                           </div>
                         </div>
 
@@ -1838,7 +1845,7 @@ export const Home: React.FC<HomeProps> = ({
                         {post.content && (
                           <>
                             <p
-                              onClick={() => onOpenFullscreenPost ? onOpenFullscreenPost(post) : onSelectPost(post as any)}
+                              onClick={() => isMedlinkPost ? openMedlinkPost() : onOpenFullscreenPost ? onOpenFullscreenPost(post) : onSelectPost(post as any)}
                               className="px-4 pb-3 text-[#1C1E21] text-[15px] leading-[1.45] whitespace-pre-wrap cursor-pointer"
                             >
                               <LinkifiedText text={post.content} />
@@ -1899,7 +1906,7 @@ export const Home: React.FC<HomeProps> = ({
                               alt=""
                               mode="inline"
                               loading="eager"
-                              onClick={() => onOpenFullscreenPost ? onOpenFullscreenPost(post) : onImageClick(post.image_url!)}
+                              onClick={() => isMedlinkPost ? openMedlinkPost() : onOpenFullscreenPost ? onOpenFullscreenPost(post) : onImageClick(post.image_url!)}
                               className="w-full relative z-10 block"
                               imgClassName="w-full h-auto object-cover max-h-[540px] block"
                             />
@@ -1930,7 +1937,7 @@ export const Home: React.FC<HomeProps> = ({
                               {commentsCount > 0 && (
                                 <button
                                   type="button"
-                                  onClick={() => togglePostComments(post.id)}
+                                  onClick={() => isMedlinkPost ? openMedlinkPost() : togglePostComments(post.id)}
                                   className="hover:underline"
                                 >
                                   {commentsCount} {commentsCount === 1 ? 'comentário' : 'comentários'}
@@ -1946,7 +1953,14 @@ export const Home: React.FC<HomeProps> = ({
                         )}
 
                         {/* Action Buttons */}
-                        <div className="mx-3 border-t border-[#E4E6EB] py-1 flex items-center justify-between">
+                        {isMedlinkPost ? (
+                          <div className="mx-3 border-t border-[#E4E6EB] py-2">
+                            <button type="button" onClick={openMedlinkPost} className="w-full h-10 rounded-lg flex items-center justify-center gap-2 text-sm font-bold text-[#1877F2] hover:bg-[#E7F3FF] transition-colors">
+                              <MessageCircle size={18} />
+                              Abrir no MEDLINK · {commentsCount} comentários
+                            </button>
+                          </div>
+                        ) : <div className="mx-3 border-t border-[#E4E6EB] py-1 flex items-center justify-between">
                           <div className="grid grid-cols-3 flex-1 gap-1">
                             <button
                               type="button"
@@ -2005,10 +2019,10 @@ export const Home: React.FC<HomeProps> = ({
                           >
                             <RealBookmarkIcon size={19} active={Boolean(isBookmarked)} />
                           </button>
-                        </div>
+                        </div>}
 
                         {/* Inline Threaded Comments & Replies */}
-                        <AnimatePresence>
+                        {!isMedlinkPost && <AnimatePresence>
                           {expandedPostComments[post.id] && (
                             <motion.div
                               initial={{ opacity: 0, height: 0 }}
@@ -2048,7 +2062,7 @@ export const Home: React.FC<HomeProps> = ({
                               </form>
                             </motion.div>
                           )}
-                        </AnimatePresence>
+                        </AnimatePresence>}
                       </article>
                       {(postIdx + 1) % 4 === 0 && (
                         <aside className="relative overflow-hidden rounded-2xl border border-blue-200 bg-[#071A36] text-white shadow-xl shadow-blue-950/15" aria-label="KONECTA disponível para Android na Uptodown">
