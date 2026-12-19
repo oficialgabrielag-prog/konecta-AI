@@ -560,6 +560,16 @@ export const Home: React.FC<HomeProps> = ({
 
   // Stories are managed globally via StoriesContext (24h window)
 
+  const openMedlinkPost = () => {
+    const apkUrl = 'https://github.com/oficialgabrielag-prog/Desenvolvedores/releases/download/Version1.0.2/application-68711a6d-4a13-4cac-b852-e673abbf0485.apk';
+    if (/Android/i.test(navigator.userAgent || '')) {
+      const intentUrl = 'intent://#Intent;scheme=medlink;package=ao.medlink.app;S.browser_fallback_url=' + encodeURIComponent(apkUrl) + ';end';
+      window.location.href = intentUrl;
+    } else {
+      window.open(apkUrl, '_blank', 'noopener,noreferrer');
+    }
+  };
+
   const fetchCommunityPosts = async (preserveDepth = false) => {
     if (postsRef.current.length === 0) setLoadingPosts(true);
     try {
@@ -567,8 +577,26 @@ export const Home: React.FC<HomeProps> = ({
       const res = await d1Client.posts.list(fetchLimit, undefined, undefined, 0);
 
       if (res.data?.data && Array.isArray(res.data.data)) {
-        const fetchedPosts = res.data.data as Post[];
-        const more = fetchedPosts.length >= fetchLimit;
+        const medlinkResponse = await fetch('https://eurzkmedgpulncxemqil.supabase.co/functions/v1/medlink-public-konecta-feed?limit=50', { headers: { Accept: 'application/json' } }).catch(() => null);
+        let medlinkPosts: Post[] = [];
+        if (medlinkResponse?.ok) {
+          const payload = await medlinkResponse.json().catch(() => ({}));
+          medlinkPosts = (Array.isArray(payload?.posts) ? payload.posts : []).map((item: any) => ({
+            id: 'medlink:' + String(item.id),
+            user_id: 'medlink:' + String(item.author_id),
+            author_id: 'medlink:' + String(item.author_id),
+            content: String(item.content || ''),
+            created_at: item.created_at,
+            status: 'published',
+            comments_count: Number(item.comments_count || 0),
+            likes_count: 0,
+            shares_count: 0,
+            origin: 'medlink',
+            profiles: { full_name: item.author_name || 'Membro MEDLINK', display_name: item.author_name || 'Membro MEDLINK', avatar_url: item.avatar_url || null, is_verified: false },
+          } as Post));
+        }
+        const fetchedPosts = [...(res.data.data as Post[]), ...medlinkPosts].sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
+        const more = (res.data.data as Post[]).length >= fetchLimit;
         setHasMorePosts(more);
 
         setPosts(prev => {
