@@ -112,14 +112,32 @@ export const PostCard: React.FC<PostCardProps> = ({
     } catch {}
   };
 
-  const commentsCount = post.comments_count || 0;
+  const isMedlinkPost = (post as any).origin === 'medlink';
+  const openMedlinkPost = () => {
+    const apkUrl = 'https://github.com/oficialgabrielag-prog/Desenvolvedores/releases/download/Version1.0.2/application-68711a6d-4a13-4cac-b852-e673abbf0485.apk';
+    if (/Android/i.test(navigator.userAgent || '')) {
+      const intentUrl = 'intent://#Intent;scheme=medlink;package=ao.medlink.app;S.browser_fallback_url=' + encodeURIComponent(apkUrl) + ';end';
+      window.location.href = intentUrl;
+    } else {
+      window.open(apkUrl, '_blank', 'noopener,noreferrer');
+    }
+  };
+  const commentsCount = Number.isFinite(Number(post.comments_count)) ? Number(post.comments_count) : 0;
 
   return (
-    <article className="bg-white border-y sm:border border-[#E4E6EB] sm:rounded-xl shadow-[0_1px_2px_rgba(0,0,0,0.05)] overflow-hidden">
+    <article
+      onClick={(event) => {
+        if (!isMedlinkPost) return;
+        const target = event.target as HTMLElement;
+        if (target.closest('button, a, input, textarea, video')) return;
+        openMedlinkPost();
+      }}
+      className={`bg-white border-y sm:border border-[#E4E6EB] sm:rounded-xl shadow-[0_1px_2px_rgba(0,0,0,0.05)] overflow-hidden ${isMedlinkPost ? 'cursor-pointer' : ''}`}
+    >
       {/* Header */}
       <div className="px-4 pt-3.5 pb-2.5 flex items-center justify-between gap-2">
         <div
-          onClick={() => authorId && onSelectUser?.(authorId)}
+          onClick={() => isMedlinkPost ? openMedlinkPost() : authorId && onSelectUser?.(authorId)}
           className="flex items-center gap-2.5 min-w-0 cursor-pointer group/author"
         >
           <StoryRingAvatar
@@ -222,7 +240,7 @@ export const PostCard: React.FC<PostCardProps> = ({
       {post.content && (
         <>
           <p
-            onClick={() => onOpenFullscreenPost?.(post)}
+            onClick={() => isMedlinkPost ? openMedlinkPost() : onOpenFullscreenPost?.(post)}
             className="px-4 pb-3 text-[#1C1E21] text-[15px] leading-[1.45] whitespace-pre-wrap cursor-pointer"
           >
             <LinkifiedText text={post.content} />
@@ -276,7 +294,7 @@ export const PostCard: React.FC<PostCardProps> = ({
             mode="inline"
             loading="eager"
             onClick={() =>
-              onOpenFullscreenPost ? onOpenFullscreenPost(post) : onImageClick?.(post.image_url!)
+              isMedlinkPost ? openMedlinkPost() : onOpenFullscreenPost ? onOpenFullscreenPost(post) : onImageClick?.(post.image_url!)
             }
             className="overflow-hidden max-h-[540px] bg-[#F0F2F5] cursor-pointer relative block w-full"
             imgClassName="w-full h-auto max-h-[540px] object-cover block"
@@ -309,7 +327,7 @@ export const PostCard: React.FC<PostCardProps> = ({
               <button
                 type="button"
                 onClick={() =>
-                  onOpenComments ? onOpenComments(post) : onOpenFullscreenPost?.(post)
+                  isMedlinkPost ? openMedlinkPost() : onOpenComments ? onOpenComments(post) : onOpenFullscreenPost?.(post)
                 }
                 className="hover:underline"
               >
@@ -330,7 +348,7 @@ export const PostCard: React.FC<PostCardProps> = ({
         <div className="grid grid-cols-3 flex-1 gap-1">
           <button
             type="button"
-            onClick={handleLikeClick}
+            onClick={() => isMedlinkPost ? openMedlinkPost() : handleLikeClick()}
             aria-label="Adoro"
             disabled={Boolean(post.status && post.status !== 'published')}
             title={post.status && post.status !== 'published' ? 'Aguarda aprovação para curtir' : 'Adoro'}
@@ -353,11 +371,12 @@ export const PostCard: React.FC<PostCardProps> = ({
             className="h-10 rounded-lg flex items-center justify-center text-[#65676B] hover:bg-[#F0F2F5] transition-colors active:scale-95"
           >
             <MessageCircle size={20} strokeWidth={2} />
+            <span className="text-xs font-semibold tabular-nums">{commentsCount}</span>
           </button>
 
           <button
             type="button"
-            onClick={() => (onShare ? onShare(post) : onOpenFullscreenPost?.(post))}
+            onClick={() => isMedlinkPost ? openMedlinkPost() : (onShare ? onShare(post) : onOpenFullscreenPost?.(post))}
             aria-label="Partilhar"
             title="Partilhar"
             className="h-10 rounded-lg flex items-center justify-center gap-2 text-[13px] font-semibold text-[#65676B] hover:bg-[#F0F2F5] transition-colors active:scale-95"
@@ -369,7 +388,7 @@ export const PostCard: React.FC<PostCardProps> = ({
 
         <button
           type="button"
-          onClick={handleBookmarkClick}
+          onClick={() => isMedlinkPost ? openMedlinkPost() : handleBookmarkClick()}
           aria-label={isBookmarked ? 'Remover dos favoritos' : 'Guardar nos favoritos'}
           aria-pressed={isBookmarked}
           className={`w-10 h-10 rounded-lg flex items-center justify-center transition-colors shrink-0 ${
