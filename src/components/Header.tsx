@@ -31,6 +31,7 @@ import {
   Star,
   Smartphone,
   Video,
+  Sticker,
   Bot
 } from 'lucide-react';
 import { KonectaCompanyPlatforms } from './KonectaCompanyPlatforms';
@@ -114,7 +115,7 @@ export const Header: React.FC<HeaderProps> = ({
         { id: 'projects', label: t('nav.projects') || 'Projetos', Icon: FolderKanban },
         { id: 'challenges', label: t('nav.challenges') || 'Desafios', Icon: Trophy },
         { id: 'create', label: 'Publicar Ideia', Icon: Lightbulb },
-        { id: 'creator-studio', label: 'Estúdio e ferramentas', Icon: Smartphone }
+        { id: 'creator-studio', label: 'Stickers', Icon: Sticker }
       ]
     },
     {
