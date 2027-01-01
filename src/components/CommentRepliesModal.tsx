@@ -8,6 +8,7 @@ import { useHideBottomNav, useUI } from '../context/UIContext';
 import { cldAvatar } from '../lib/cloudinary';
 import { UserBadge } from './UserBadges';
 import { LinkifiedText } from './LinkifiedText';
+import { StickerPicker } from './StickerPicker';
 
 interface CommentRepliesModalProps {
   isOpen: boolean;
@@ -83,6 +84,13 @@ export const CommentRepliesModal: React.FC<CommentRepliesModalProps> = ({
     setTimeout(() => inputRef.current?.focus(), 20);
   };
 
+  const handleSendSticker = async (url: string) => {
+    if (!currentUser) { onRequireAuth?.(); return; }
+    if (submitting) return;
+    setSubmitting(true);
+    try { await onAddReply(parentComment.id, url); }
+    finally { setSubmitting(false); }
+  };
   const handleSubmit = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
     const trimmed = replyText.trim();
@@ -301,7 +309,9 @@ export const CommentRepliesModal: React.FC<CommentRepliesModalProps> = ({
                         </div>
 
                         <p className="mt-1 text-[13.5px] text-[#1C1E21] leading-snug whitespace-pre-wrap break-words">
-                          <LinkifiedText text={reply.content || (reply as any).body} />
+                          {/^https?:\/\/.+$/i.test(reply.content || (reply as any).body || '') && (/\.(png|jpe?g|gif|webp|avif)(\?.*)?$/i.test(reply.content || (reply as any).body || '') || (reply.content || (reply as any).body || '').includes('/image/upload/')) ? (
+                            <img src={reply.content || (reply as any).body} alt="Sticker" loading="lazy" decoding="async" className="mt-1 max-h-40 max-w-40 object-contain" />
+                          ) : <LinkifiedText text={reply.content || (reply as any).body} />}
                         </p>
 
                         <div className="mt-2 flex items-center gap-4 text-xs font-semibold text-[#65676B]">
@@ -358,6 +368,12 @@ export const CommentRepliesModal: React.FC<CommentRepliesModalProps> = ({
             )}
           </div>
 
+          <StickerPicker
+            onSelect={(url) => void handleSendSticker(url)}
+            className="w-10 h-10 shrink-0 rounded-full text-[#1877F2] hover:bg-blue-50 flex items-center justify-center"
+            title="Enviar sticker na resposta"
+            iconSize={20}
+          />
           <input
             ref={inputRef}
             type="text"
