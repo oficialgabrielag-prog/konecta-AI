@@ -71,6 +71,7 @@ const ImageViewerModal = lazyWithRetry(() => import('./components/ImageViewerMod
 const FullscreenPostModal = lazyWithRetry(() => import('./components/FullscreenPostModal').then(m => ({ default: m.FullscreenPostModal })));
 const EditPostModal = lazyWithRetry(() => import('./components/EditPostModal').then(m => ({ default: m.EditPostModal })));
 import { AccessWall } from './components/AccessWall';
+import { CreatorStudioWeb } from './pages/CreatorStudioWeb';
 
 export default function App() {
   const [currentTab, setCurrentTab] = useState<string>('home');
@@ -1493,6 +1494,10 @@ export default function App() {
               />
             )}
 
+            {currentTab === 'creator-studio' && (
+              <CreatorStudioWeb user={user} onOpenAuth={() => navigateTab('login')} onBack={() => navigateTab('home')} />
+            )}
+
             {currentTab === 'videos' && (
               <VideosPage
                 supabase={supabase}
@@ -1508,7 +1513,7 @@ export default function App() {
               'projects', 'project-detail', 'community', 'community-detail', 'community-settings', 'community-feed',
               'communities', 'idea-detail', 'events', 'organizations', 'org-detail',
               'library', 'messages', 'search', 'dashboard', 'challenges', 'profile', 'notifications',
-              'pricing', 'settings', 'policy-center', 'help', 'privacy-policy', 'admin', 'verification', 'plans', 'menu', 'download-app',
+              'pricing', 'settings', 'policy-center', 'help', 'privacy-policy', 'admin', 'verification', 'plans', 'menu', 'download-app', 'creator-studio',
               'login', 'register'
             ].includes(currentTab) && (
               <div className="max-w-md mx-auto px-6 py-24 text-center space-y-4">
