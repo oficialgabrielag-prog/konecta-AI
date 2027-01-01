@@ -12,6 +12,7 @@ import { StoryRingAvatar } from '../components/StoryRingAvatar';
 import { useT } from '../context/LanguageContext';
 import { useUI, useHideBottomNav } from '../context/UIContext';
 import { GoogleDrivePickerModal, SelectedDocumentResult } from '../components/GoogleDrivePickerModal';
+import { StickerPicker } from '../components/StickerPicker';
 import {
   MessagesSquare,
   MessageSquare,
@@ -77,6 +78,7 @@ export const Messages: React.FC<MessagesProps> = ({
   const [attachedFile, setAttachedFile] = useState<File | null>(null);
   const [attachedPreview, setAttachedPreview] = useState<string | null>(null);
   const [attachedDoc, setAttachedDoc] = useState<SelectedDocumentResult | null>(null);
+  const [selectedStickerUrl, setSelectedStickerUrl] = useState<string | null>(null);
   const [showDriveModal, setShowDriveModal] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -380,27 +382,31 @@ export const Messages: React.FC<MessagesProps> = ({
 
   const handleSendMessage = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
-    if ((!newMessage.trim() && !attachedFile) || !selectedConv || sending) return;
+    if ((!newMessage.trim() && !attachedFile && !attachedDoc && !selectedStickerUrl) || !selectedConv || sending) return;
 
     const contentText = newMessage.trim();
     const currentFile = attachedFile;
     const currentDoc = attachedDoc;
+    const currentSticker = selectedStickerUrl;
     const previewUrl = attachedPreview;
 
-    if (!contentText && !currentFile && !currentDoc) return;
+    if (!contentText && !currentFile && !currentDoc && !currentSticker) return;
 
     // Reset input fields immediately (optimistic UI)
     setNewMessage('');
     setAttachedFile(null);
     setAttachedDoc(null);
     setAttachedPreview(null);
+    setSelectedStickerUrl(null);
 
     const tempId = `temp-${Date.now()}`;
     const defaultBody = currentDoc 
       ? `📄 Documento: ${currentDoc.name}`
-      : currentFile 
-        ? 'Mídia enviada' 
-        : 'Mensagem';
+      : currentSticker
+        ? 'Sticker'
+        : currentFile 
+          ? 'Mídia enviada' 
+          : 'Mensagem';
 
     const optimisticMsg: Message = {
       id: tempId,
@@ -408,9 +414,9 @@ export const Messages: React.FC<MessagesProps> = ({
       sender_id: user.id,
       content: contentText || defaultBody,
       body: contentText || defaultBody,
-      attachment_url: currentDoc ? (currentDoc.cloudinaryUrl || currentDoc.driveUrl) : previewUrl || undefined,
-      media_url: currentDoc ? (currentDoc.cloudinaryUrl || currentDoc.driveUrl) : previewUrl || undefined,
-      message_type: currentDoc ? 'document' : currentFile ? (currentFile.type.startsWith('video/') ? 'video' : 'image') : 'text',
+      attachment_url: currentDoc ? (currentDoc.cloudinaryUrl || currentDoc.driveUrl) : currentSticker || previewUrl || undefined,
+      media_url: currentDoc ? (currentDoc.cloudinaryUrl || currentDoc.driveUrl) : currentSticker || previewUrl || undefined,
+      message_type: currentDoc ? 'document' : (currentSticker || currentFile) ? (currentFile?.type.startsWith('video/') ? 'video' : 'image') : 'text',
       status: 'sending',
       created_at: new Date().toISOString()
     };
@@ -423,6 +429,8 @@ export const Messages: React.FC<MessagesProps> = ({
 
       if (currentDoc) {
         mediaUrl = currentDoc.cloudinaryUrl || currentDoc.driveUrl;
+      } else if (currentSticker) {
+        mediaUrl = currentSticker;
       } else if (currentFile) {
         const uploadRes = await uploadMediaToCloudinary(currentFile, undefined, { kind: 'chat', userId: user?.id });
         mediaUrl = uploadRes.secure_url;
@@ -434,7 +442,7 @@ export const Messages: React.FC<MessagesProps> = ({
         bodyText, 
         mediaUrl, 
         disappearingHours || undefined,
-        currentDoc ? 'document' : undefined
+        currentDoc ? 'document' : currentSticker ? 'image' : undefined
       );
       
       if (res.error || !res.data?.data) {
@@ -1125,6 +1133,18 @@ export const Messages: React.FC<MessagesProps> = ({
                       </svg>
                     </button>
 
+                    <StickerPicker
+                      onSelect={(url) => {
+                        setAttachedFile(null);
+                        if (attachedPreview) URL.revokeObjectURL(attachedPreview);
+                        setAttachedPreview(null);
+                        setAttachedDoc(null);
+                        setSelectedStickerUrl(url);
+                      }}
+                      className="w-10 h-10 rounded-full bg-white hover:bg-blue-50 text-[#0A66F0] flex items-center justify-center shrink-0 shadow-sm transition focus-visible:ring-2 focus-visible:ring-blue-500"
+                      title="Enviar sticker no chat"
+                      iconSize={19}
+                    />
                     {/* Microphone Voice Note Button */}
                     <button
                       type="button"
@@ -1149,7 +1169,7 @@ export const Messages: React.FC<MessagesProps> = ({
                     {/* Send Button */}
                     <button
                       type="submit"
-                      disabled={(!newMessage.trim() && !attachedFile && !attachedDoc) || sending}
+                      disabled={(!newMessage.trim() && !attachedFile && !attachedDoc && !selectedStickerUrl) || sending}
                       className="w-11 h-11 rounded-full bg-konecta-navy text-white hover:bg-blue-800 disabled:opacity-30 disabled:cursor-not-allowed flex items-center justify-center shrink-0 shadow-md transition active:scale-95 focus-visible:ring-2 focus-visible:ring-konecta-navy"
                       title={t('messages.send')}
                       aria-label={t('messages.send')}
