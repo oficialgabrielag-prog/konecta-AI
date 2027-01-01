@@ -113,7 +113,8 @@ export const Header: React.FC<HeaderProps> = ({
         { id: 'library', label: 'Livros & Cursos', Icon: BookOpen },
         { id: 'projects', label: t('nav.projects') || 'Projetos', Icon: FolderKanban },
         { id: 'challenges', label: t('nav.challenges') || 'Desafios', Icon: Trophy },
-        { id: 'create', label: 'Publicar Ideia', Icon: Lightbulb }
+        { id: 'create', label: 'Publicar Ideia', Icon: Lightbulb },
+        { id: 'creator-studio', label: 'Estúdio e ferramentas', Icon: Smartphone }
       ]
     },
     {
