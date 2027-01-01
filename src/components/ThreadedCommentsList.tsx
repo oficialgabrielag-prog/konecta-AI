@@ -138,7 +138,9 @@ export const ThreadedCommentsList: React.FC<ThreadedCommentsListProps> = ({
                     <UserBadge profile={comment.profiles} size="xs" showPlan={false} />
                   </div>
                   <p className="text-[13.5px] text-[#1C1E21] leading-snug whitespace-pre-wrap break-words">
-                    <LinkifiedText text={comment.content || (comment as any).body} />
+                    {/^https?:\/\/.+$/i.test(comment.content || (comment as any).body || '') && (/\.(png|jpe?g|gif|webp|avif)(\?.*)?$/i.test(comment.content || (comment as any).body || '') || (comment.content || (comment as any).body || '').includes('/image/upload/')) ? (
+                      <img src={comment.content || (comment as any).body} alt="Sticker" loading="lazy" decoding="async" className="mt-1 max-h-40 max-w-40 object-contain" />
+                    ) : <LinkifiedText text={comment.content || (comment as any).body} />}
                   </p>
                 </div>
 
