@@ -3,7 +3,7 @@ import { supabase } from '../lib/supabaseClient';
 import { d1Client } from '../lib/d1Client';
 import { useToast } from '../context/UIContext';
 import { uploadMediaToCloudinary } from '../lib/cloudinary';
-import { Image, X, FileText, Music } from 'lucide-react';
+import { Image, X, FileText, Music, Sticker } from 'lucide-react';
 import { GoogleDrivePickerModal, SelectedDocumentResult } from './GoogleDrivePickerModal';
 import { ModernPublishProgressModal } from './ModernPublishProgressModal';
 import { MusicTrackPickerModal } from './MusicTrackPickerModal';
@@ -32,7 +32,7 @@ export const PostCreationBox: React.FC<PostCreationBoxProps> = ({
   const [attachedDocName, setAttachedDocName] = useState<string | null>(null);
   const [isDocAttachment, setIsDocAttachment] = useState(false);
   const [attachedMusic, setAttachedMusic] = useState<MusicTrack | null>(null);
-  const [showMusicModal, setShowMusicModal] = useState(false);
+  const [showMusicModal, setShowMusicModal] = useState(false);\n  const [showStickerPicker, setShowStickerPicker] = useState(false);\n  const [stickerItems, setStickerItems] = useState<Array<{ id: string; name: string; image_url: string }>>([]);\n  const [loadingStickers, setLoadingStickers] = useState(false);
   const { showToast } = useToast();
 
   const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -52,6 +52,28 @@ export const PostCreationBox: React.FC<PostCreationBoxProps> = ({
     } finally {
       setUploadingImage(false);
       setUploadProgress(0);
+    }
+  };
+
+  const openStickerPicker = async () => {
+    setShowStickerPicker(true);
+    if (stickerItems.length || loadingStickers) return;
+    setLoadingStickers(true);
+    try {
+      const { data, error } = await supabase
+        .from('sticker_packs')
+        .select('stickers(id,name,image_url)')
+        .eq('is_published', true)
+        .limit(20);
+      if (error) throw error;
+      const items = (data || []).flatMap((pack: any) => pack.stickers || []);
+      setStickerItems(items.slice(0, 80));
+    } catch (err) {
+      console.error('Erro ao carregar stickers:', err);
+      showToast('Não foi possível carregar os stickers.', 'error');
+      setShowStickerPicker(false);
+    } finally {
+      setLoadingStickers(false);
     }
   };
 
@@ -222,6 +244,16 @@ export const PostCreationBox: React.FC<PostCreationBoxProps> = ({
               />
             </label>
 
+            <button
+              type="button"
+              onClick={() => void openStickerPicker()}
+              className="flex min-h-[40px] items-center gap-2 rounded-lg px-3 text-xs font-semibold text-[#65676B] transition-colors hover:bg-[#F0F2F5] hover:text-[#1877F2] sm:text-sm"
+              title="Adicionar sticker à publicação"
+            >
+              <Sticker size={19} className="text-[#1877F2]" />
+              <span>Sticker</span>
+            </button>
+
             {/* Music Library Attachment Button */}
             <button
               type="button"
@@ -261,6 +293,30 @@ export const PostCreationBox: React.FC<PostCreationBoxProps> = ({
           </button>
         </div>
       </form>
+
+      {showStickerPicker && (
+        <div className="fixed inset-0 z-[95] flex items-center justify-center bg-black/50 p-3" role="dialog" aria-modal="true" aria-label="Escolher sticker" onClick={() => setShowStickerPicker(false)}>
+          <div className="max-h-[75vh] w-full max-w-md overflow-hidden rounded-2xl bg-white shadow-xl" onClick={e => e.stopPropagation()}>
+            <div className="flex items-center justify-between border-b border-slate-100 px-4 py-3">
+              <h3 className="font-bold text-slate-900">Escolher sticker</h3>
+              <button type="button" onClick={() => setShowStickerPicker(false)} aria-label="Fechar stickers" className="rounded-full p-2 text-slate-500 hover:bg-slate-100"><X size={18} /></button>
+            </div>
+            {loadingStickers ? (
+              <p className="p-8 text-center text-sm text-slate-500">A carregar stickers…</p>
+            ) : stickerItems.length ? (
+              <div className="grid max-h-[60vh] grid-cols-4 gap-2 overflow-y-auto p-3 sm:grid-cols-5">
+                {stickerItems.map(sticker => (
+                  <button key={sticker.id} type="button" onClick={() => { setMediaUrl(sticker.image_url); setIsDocAttachment(false); setAttachedDocName(null); setShowStickerPicker(false); }} aria-label={`Selecionar sticker ${sticker.name}`} className="flex aspect-square items-center justify-center rounded-xl bg-slate-50 p-2 hover:bg-blue-50">
+                    <img src={sticker.image_url} alt={sticker.name} loading="lazy" decoding="async" className="h-full w-full object-contain" />
+                  </button>
+                ))}
+              </div>
+            ) : (
+              <p className="p-8 text-center text-sm text-slate-500">Ainda não há stickers publicados.</p>
+            )}
+          </div>
+        </div>
+      )}
 
       {/* Google Drive Document Picker Modal */}
       <GoogleDrivePickerModal
