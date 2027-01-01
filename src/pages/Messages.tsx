@@ -1065,6 +1065,13 @@ export const Messages: React.FC<MessagesProps> = ({
 
               {/* Message Input Bar */}
               <div className="px-3 py-3 sm:px-5 sm:py-3.5 border-t border-slate-200/80 bg-white/95 backdrop-blur-xl pb-[max(0.65rem,env(safe-area-inset-bottom))] shrink-0">
+                {selectedStickerUrl && (
+                  <div className="mb-2 flex items-center gap-2 rounded-xl bg-blue-50 px-3 py-2">
+                    <img src={selectedStickerUrl} alt="Sticker selecionado" className="h-10 w-10 object-contain" />
+                    <span className="flex-1 text-xs font-semibold text-blue-800">Sticker pronto para enviar</span>
+                    <button type="button" onClick={() => setSelectedStickerUrl(null)} className="rounded-full p-1 text-blue-700 hover:bg-blue-100" aria-label="Remover sticker"><X size={16} /></button>
+                  </div>
+                )}
                 {isRecording ? (
                   <div className="flex items-center justify-between bg-red-50 border border-red-200 rounded-2xl px-3.5 py-1.5 text-red-700">
                     <div className="flex items-center gap-2">
