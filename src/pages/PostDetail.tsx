@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from 'motion/react';
 import { Idea, CommentItem } from '../types';
 import { d1Client } from '../lib/d1Client';
 import { ThreadedCommentsList } from '../components/ThreadedCommentsList';
+import { StickerPicker } from '../components/StickerPicker';
 import { useUI, useHideBottomNav, useFocusedReadingCleanup } from '../context/UIContext';
 import { EditPostModal } from '../components/EditPostModal';
 import { FocusedReadingToolbar } from '../components/FocusedReadingToolbar';
@@ -251,15 +252,14 @@ export const PostDetail: React.FC<PostDetailProps> = ({
     }
   };
 
-  const handleAddComment = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleAddComment = async (e?: React.FormEvent, stickerUrl?: string) => {
+    e?.preventDefault();
     if (!user) {
       onRequireAuth();
       return;
     }
-    if (!newComment.trim() || submittingComment) return;
-
-    const contentText = newComment.trim();
+    const contentText = stickerUrl || newComment.trim();
+    if (!contentText || submittingComment) return;
     setSubmittingComment(true);
 
     const optimisticComment: CommentItem = {
@@ -755,6 +755,12 @@ export const PostDetail: React.FC<PostDetailProps> = ({
           
           {/* Add Comment Box */}
           <form onSubmit={handleAddComment} className="pb-6 border-b border-gray-200/80 flex flex-col gap-4">
+            <StickerPicker
+              onSelect={(url) => void handleAddComment(undefined, url)}
+              className="flex h-10 w-10 items-center justify-center rounded-full text-[#0A66F0] hover:bg-blue-50"
+              title="Adicionar sticker ao comentário"
+              iconSize={21}
+            />
             <textarea
               ref={commentBoxRef}
               value={newComment}
