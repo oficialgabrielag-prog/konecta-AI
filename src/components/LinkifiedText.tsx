@@ -93,6 +93,8 @@ export const DetectedLinkCards: React.FC<DetectedLinkCardsProps> = ({
   if (links.length === 0) return null;
 
   const renderCard = (link: DetectedLink) => {
+    const isApkDownload = /\.apk(?:$|[?#])/i.test(link.href) || /github\.com\/[^/]+\/[^/]+\/releases\/download/i.test(link.href);
+    const isCompactCard = compact || isApkDownload;
     const label = link.isInternal
       ? link.internalLabel || 'Abrir na KONECTA'
       : 'Abrir ligação';
@@ -124,7 +126,7 @@ export const DetectedLinkCards: React.FC<DetectedLinkCardsProps> = ({
             {composerPreview ? (
               <Link2 size={compact ? 14 : 15} />
             ) : (
-              <Globe size={compact ? 14 : 15} />
+              <Globe size={isCompactCard ? 13 : 15} />
             )}
           </div>
           <div className="min-w-0">
@@ -136,7 +138,7 @@ export const DetectedLinkCards: React.FC<DetectedLinkCardsProps> = ({
         </div>
 
         <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#1877F2] shrink-0">
-          {!compact && <span>{composerPreview ? 'Válida' : label}</span>}
+          {!isCompactCard && <span>{composerPreview ? 'Válida' : label}</span>}
           <ExternalLink size={12} />
         </span>
       </div>
