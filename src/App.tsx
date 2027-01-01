@@ -71,7 +71,7 @@ const ImageViewerModal = lazyWithRetry(() => import('./components/ImageViewerMod
 const FullscreenPostModal = lazyWithRetry(() => import('./components/FullscreenPostModal').then(m => ({ default: m.FullscreenPostModal })));
 const EditPostModal = lazyWithRetry(() => import('./components/EditPostModal').then(m => ({ default: m.EditPostModal })));
 import { AccessWall } from './components/AccessWall';
-import { CreatorStudioWeb } from './pages/CreatorStudioWeb';
+const CreatorStudioWeb = lazyWithRetry(() => import('./pages/CreatorStudioWeb').then(m => ({ default: m.CreatorStudioWeb })));
 
 export default function App() {
   const [currentTab, setCurrentTab] = useState<string>('home');
