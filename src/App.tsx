@@ -63,9 +63,8 @@ const PrivacyPolicyPage = lazyWithRetry(() => import('./pages/PrivacyPolicyPage'
 const Plans = lazyWithRetry(() => import('./pages/Plans').then(m => ({ default: m.Plans })));
 const MenuPage = lazyWithRetry(() => import('./pages/MenuPage').then(m => ({ default: m.MenuPage })));
 const KonectaApkDownload = lazyWithRetry(() => import('./components/KonectaAppDownloads').then(m => ({ default: m.KonectaApkDownload })));
-import VideosPage from './pages/VideosPage';
-import { Reels } from './pages/Reels';
-import './pages/VideosPage.css';
+const VideosPage = lazyWithRetry(() => import('./pages/VideosPage').then(m => ({ default: m.default })));
+const Reels = lazyWithRetry(() => import('./pages/Reels').then(m => ({ default: m.Reels })));
 const OnboardingModal = lazyWithRetry(() => import('./components/OnboardingModal').then(m => ({ default: m.OnboardingModal })));
 const ImageViewerModal = lazyWithRetry(() => import('./components/ImageViewerModal').then(m => ({ default: m.ImageViewerModal })));
 const FullscreenPostModal = lazyWithRetry(() => import('./components/FullscreenPostModal').then(m => ({ default: m.FullscreenPostModal })));
