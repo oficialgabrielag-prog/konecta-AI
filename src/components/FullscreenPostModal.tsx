@@ -30,6 +30,7 @@ import { StoryRingAvatar } from './StoryRingAvatar';
 import { PostMusicSoundOverlay } from './PostMusicSoundOverlay';
 import { useSwipeBackGesture } from '../hooks/useSwipeBackGesture';
 import { CommentRepliesModal } from './CommentRepliesModal';
+import { StickerPicker } from './StickerPicker';
 import { PostLikesModal } from './PostLikesModal';
 import { LinkifiedText, DetectedLinkCards } from './LinkifiedText';
 import './KonectaComments.css';
@@ -183,15 +184,14 @@ export const FullscreenPostModal: React.FC<FullscreenPostModalProps> = ({
     }));
   };
 
-  const handleSendComment = async (e?: React.FormEvent) => {
+  const handleSendComment = async (e?: React.FormEvent, stickerUrl?: string) => {
     if (e) e.preventDefault();
     if (!currentUser) {
       onRequireAuth?.();
       return;
     }
-    if (!post || !newComment.trim() || submittingComment) return;
-
-    const commentText = newComment.trim();
+    const commentText = stickerUrl || newComment.trim();
+    if (!post || !commentText || submittingComment) return;
     setSubmittingComment(true);
 
     const tempComment: CommentItem = {
@@ -824,6 +824,12 @@ export const FullscreenPostModal: React.FC<FullscreenPostModalProps> = ({
               )}
             </div>
 
+            <StickerPicker
+              onSelect={(url) => void handleSendComment(undefined, url)}
+              className="w-10 h-10 shrink-0 rounded-full text-[#1877F2] hover:bg-blue-50 flex items-center justify-center"
+              title="Enviar sticker no comentário"
+              iconSize={20}
+            />
             <input
               ref={mainInputRef}
               type="text"
