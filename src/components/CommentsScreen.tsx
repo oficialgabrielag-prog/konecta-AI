@@ -16,6 +16,7 @@ import {
   Users
 } from "lucide-react";
 import { LinkifiedText } from "./LinkifiedText";
+import { StickerPicker } from "./StickerPicker";
 
 export type CommentReplyItem = {
   id: string;
@@ -137,6 +138,16 @@ export default function CommentsScreen({
     onMention?.(user);
   };
 
+  const sendSticker = async (url: string) => {
+    if (submitting) return;
+    if (replyTo) {
+      if (onReply) await onReply(replyTo.id, url);
+    } else if (onComment) {
+      await onComment(url);
+    }
+    setReplyTo(null);
+    setMentionSearch(null);
+  };
   const sendMessage = async () => {
     if (!message.trim()) return;
 
@@ -264,7 +275,11 @@ export default function CommentsScreen({
             </div>
 
             <p>
-              <LinkifiedText text={commentText} />
+              {/^https?:\/\/.+$/i.test(commentText) && (/\.(png|jpe?g|gif|webp|avif)(\?.*)?$/i.test(commentText) || commentText.includes('/image/upload/')) ? (
+                <img src={commentText} alt="Sticker" loading="lazy" decoding="async" className="mt-1 max-h-40 max-w-40 object-contain" />
+              ) : (
+                <LinkifiedText text={commentText} />
+              )}
             </p>
           </div>
 
@@ -726,6 +741,12 @@ export default function CommentsScreen({
             size={39}
           />
 
+          <StickerPicker
+            onSelect={(url) => void sendSticker(url)}
+            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-[#1877F2] hover:bg-blue-50"
+            title="Enviar sticker no comentário"
+            iconSize={20}
+          />
           <div className="composer-input">
             <input
               value={message}
