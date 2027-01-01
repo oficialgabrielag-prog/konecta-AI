@@ -2,7 +2,8 @@
  * Cloudinary para o KONECTA Angola: envio com progresso real e entrega otimizada.
  *
  * Variáveis de ambiente (Vite):
- *  VITE_CLOUDINARY_CLOUD_NAME
+ *  VITE_CLOUDINARY_CLOUD_NAME             (imagens e vídeos: qe3ptsoj)
+ *  VITE_CLOUDINARY_AUDIO_CLOUD_NAME        (músicas/áudios: dapyoztk)
  *  VITE_CLOUDINARY_UPLOAD_PRESET           (por defeito, para tudo)
  *  VITE_CLOUDINARY_UPLOAD_PRESET_IMAGE     (opcional)
  *  VITE_CLOUDINARY_UPLOAD_PRESET_VIDEO     (opcional)
@@ -11,6 +12,7 @@
 
 const ENV = (typeof import.meta !== 'undefined' ? (import.meta as any).env : undefined) || {};
 const CLOUD_NAME = ENV.VITE_CLOUDINARY_CLOUD_NAME || 'qe3ptsoj';
+const AUDIO_CLOUD_NAME = ENV.VITE_CLOUDINARY_AUDIO_CLOUD_NAME || 'dapyoztk';
 const PRESET_IMAGE = ENV.VITE_CLOUDINARY_UPLOAD_PRESET_IMAGE || 'konecta_imagens';
 const PRESET_VIDEO = ENV.VITE_CLOUDINARY_UPLOAD_PRESET_VIDEO || 'konecta_videos';
 const PRESET_AUDIO = ENV.VITE_CLOUDINARY_UPLOAD_PRESET_AUDIO || 'konecta_musicas';
@@ -253,7 +255,10 @@ export async function uploadMedia(
     return form;
   };
 
-  const endpoint = `https://api.cloudinary.com/v1_1/${CLOUD_NAME}/${cloudinaryResourceType}/upload`;
+  // Replica a configuração do APK: imagens e vídeos usam qe3ptsoj;
+  // músicas e áudios usam a conta Cloudinary separada dapyoztk.
+  const uploadCloudName = type === 'audio' ? AUDIO_CLOUD_NAME : CLOUD_NAME;
+  const endpoint = `https://api.cloudinary.com/v1_1/${uploadCloudName}/${cloudinaryResourceType}/upload`;
 
   let lastError: any;
   for (let attempt = 0; attempt < 3; attempt++) {
