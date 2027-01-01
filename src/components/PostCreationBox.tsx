@@ -32,7 +32,10 @@ export const PostCreationBox: React.FC<PostCreationBoxProps> = ({
   const [attachedDocName, setAttachedDocName] = useState<string | null>(null);
   const [isDocAttachment, setIsDocAttachment] = useState(false);
   const [attachedMusic, setAttachedMusic] = useState<MusicTrack | null>(null);
-  const [showMusicModal, setShowMusicModal] = useState(false);\n  const [showStickerPicker, setShowStickerPicker] = useState(false);\n  const [stickerItems, setStickerItems] = useState<Array<{ id: string; name: string; image_url: string }>>([]);\n  const [loadingStickers, setLoadingStickers] = useState(false);
+  const [showMusicModal, setShowMusicModal] = useState(false);
+  const [showStickerPicker, setShowStickerPicker] = useState(false);
+  const [stickerItems, setStickerItems] = useState<Array<{ id: string; name: string; image_url: string }>>([]);
+  const [loadingStickers, setLoadingStickers] = useState(false);
   const { showToast } = useToast();
 
   const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
