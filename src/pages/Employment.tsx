@@ -29,7 +29,7 @@ const statusStyles: Record<string, string> = {
 
 export const Employment: React.FC<{ user: any; onOpenAuth: () => void; isAdmin?: boolean }> = ({ user, onOpenAuth, isAdmin = false }) => {
   const { showToast } = useToast();
-  const [tab, setTab] = useState<'jobs' | 'applications' | 'employer' | 'admin'>('jobs');
+  const [tab, setTab] = useState<'jobs' | 'applications' | 'employer' | 'admin'>(isAdmin ? 'admin' : 'jobs');
   const [jobReports, setJobReports] = useState<any[]>([]);
   const [reportJob, setReportJob] = useState<Job | null>(null);
   const [reportReason, setReportReason] = useState('fake_job');
