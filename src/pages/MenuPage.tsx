@@ -25,6 +25,7 @@ import {
   ExternalLink,
   Smartphone,
   Video,
+  BriefcaseBusiness,
   Bot
 } from 'lucide-react';
 import { StoryRingAvatar } from '../components/StoryRingAvatar';
@@ -148,6 +149,15 @@ export const MenuPage: React.FC<MenuPageProps> = ({
           color: 'text-purple-600',
           bgColor: 'bg-purple-50',
           badge: 'Novo Leitor',
+        },
+        {
+          id: 'employment',
+          label: 'Empregos KONECTA',
+          description: 'Vagas, candidaturas e exames online',
+          Icon: BriefcaseBusiness,
+          color: 'text-[#0A66F0]',
+          bgColor: 'bg-blue-50',
+          badge: 'Novo',
         },
         {
           id: 'projects',
