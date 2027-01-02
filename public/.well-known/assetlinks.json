@@ -1,0 +1,14 @@
+[
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "ao.konecta.app",
+      "sha256_cert_fingerprints": [
+        "20:EB:6C:1E:71:7B:8D:2A:E1:01:82:35:6A:9B:A9:B6:90:A6:E7:69:C2:A6:61:B6:54:75:4C:B8:92:BC:1D:B4"
+      ]
+    }
+  }
+]
