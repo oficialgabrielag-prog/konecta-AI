@@ -62,7 +62,9 @@ export class KonectaRealtimeService {
       'organization_verification_requests',
       'employment_jobs',
       'employment_applications',
-      'employment_exam_attempts'
+      'employment_exam_attempts',
+      'employment_job_reports',
+      'employment_application_events'
     ];
 
     tables.forEach((table) => {
