@@ -2,7 +2,6 @@ import React, { useState, useEffect, useRef, Suspense } from 'react';
 import { Header } from './components/Header';
 import { Footer } from './components/Footer';
 import { BottomNav } from './components/BottomNav';
-import { Home } from './pages/Home';
 import { Verification } from './pages/Verification';
 import { CreateSheet } from './components/CreateSheet';
 import { Login } from './pages/Login';
@@ -29,6 +28,7 @@ import { PostLikesModal } from './components/PostLikesModal';
 import { MusicFullscreenModal } from './components/MusicFullscreenModal';
 import { initNotificationAudioUnlock, playNotificationSound } from './lib/notificationSound';
 
+const Home = lazyWithRetry(() => import('./pages/Home').then(m => ({ default: m.Home })));
 const Explore = lazyWithRetry(() => import('./pages/Explore').then(m => ({ default: m.Explore })));
 const Highlights = lazyWithRetry(() => import('./pages/Highlights').then(m => ({ default: m.Highlights })));
 const CreateIdea = lazyWithRetry(() => import('./pages/CreateIdea').then(m => ({ default: m.CreateIdea })));
