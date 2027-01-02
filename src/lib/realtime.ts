@@ -59,7 +59,10 @@ export class KonectaRealtimeService {
       'moderation_actions',
       'moderation_appeals',
       'profile_verification_requests',
-      'organization_verification_requests'
+      'organization_verification_requests',
+      'employment_jobs',
+      'employment_applications',
+      'employment_exam_attempts'
     ];
 
     tables.forEach((table) => {
