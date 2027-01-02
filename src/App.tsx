@@ -34,6 +34,7 @@ const Highlights = lazyWithRetry(() => import('./pages/Highlights').then(m => ({
 const CreateIdea = lazyWithRetry(() => import('./pages/CreateIdea').then(m => ({ default: m.CreateIdea })));
 const Challenges = lazyWithRetry(() => import('./pages/Challenges').then(m => ({ default: m.Challenges })));
 const Projects = lazyWithRetry(() => import('./pages/Projects').then(m => ({ default: m.Projects })));
+const Employment = lazyWithRetry(() => import('./pages/Employment').then(m => ({ default: m.Employment })));
 const CommunityPage = lazyWithRetry(() => import('./pages/Community').then(m => ({ default: m.Community })));
 const Profile = lazyWithRetry(() => import('./pages/Profile').then(m => ({ default: m.Profile })));
 const PublicProfile = lazyWithRetry(() => import('./pages/PublicProfile').then(m => ({ default: m.PublicProfile })));
@@ -408,6 +409,9 @@ export default function App() {
           create: 'create',
           projects: 'projects',
           projetos: 'projects',
+          empregos: 'employment',
+          emprego: 'employment',
+          jobs: 'employment',
           community: 'community',
           feed: 'community',
           communities: 'communities',
@@ -1294,6 +1298,10 @@ export default function App() {
                 onSelectOrg={openOrgDetail}
               />
             ))}
+
+            {currentTab === 'employment' && (
+              <Employment user={user} onOpenAuth={() => navigateTab('login')} />
+            )}
 
             {currentTab === 'events' && (
               <Events
