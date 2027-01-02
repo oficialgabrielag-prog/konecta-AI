@@ -917,6 +917,8 @@ export default function App() {
         navigateTab('messages');
       } else if (targetType === 'agent_cycle' || targetType === 'learning_run' || targetType === 'moderation_action' || targetType === 'admin_message') {
         navigateTab('admin');
+      } else if (targetType === 'employment_application' || targetType === 'employment_status' || targetType === 'employment_exam_submitted') {
+        navigateTab('employment');
       } else if (targetType === 'event' || targetType === 'events') {
         navigateTab('events');
       } else {
