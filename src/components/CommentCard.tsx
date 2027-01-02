@@ -16,6 +16,12 @@ export const CommentCard: React.FC<CommentCardProps> = ({ comment, onReply }) =>
   const [isAdorado, setIsAdorado] = useState(false);
   const authorName = comment.profiles?.full_name || 'Utilizador Konecta';
   const authorAvatar = comment.profiles?.avatar_url;
+  const commentContent = String(comment.content || (comment as any).body || '').trim();
+  const isStickerImage = /^https?:\\/\\//i.test(commentContent) && (
+    /\\.(png|jpe?g|gif|webp|avif)(?:[?#].*)?$/i.test(commentContent) ||
+    /\\/storage\\/v1\\/object\\/(?:public|sign)\\/konecta-stickers\\//i.test(commentContent) ||
+    commentContent.includes('/image/upload/')
+  );
   const timeAgo = comment.created_at
     ? formatDistanceToNow(new Date(comment.created_at), { addSuffix: true, locale: ptBR })
     : '';
@@ -47,9 +53,20 @@ export const CommentCard: React.FC<CommentCardProps> = ({ comment, onReply }) =>
             </span>
             <UserBadge profile={comment.profiles} size="xs" showPlan={false} />
           </div>
-          <p className="text-[14px] text-[#1C1E21] leading-relaxed whitespace-pre-wrap font-normal break-words">
-            <LinkifiedText text={comment.content} />
-          </p>
+          {isStickerImage ? (
+            <img
+              src={commentContent}
+              alt="Sticker enviado no comentário"
+              loading="lazy"
+              decoding="async"
+              referrerPolicy="no-referrer"
+              className="mt-1 block max-h-40 max-w-40 object-contain"
+            />
+          ) : (
+            <p className="text-[14px] text-[#1C1E21] leading-relaxed whitespace-pre-wrap font-normal break-words">
+              <LinkifiedText text={commentContent} />
+            </p>
+          )}
         </div>
 
         {/* Comment Action Links */}
