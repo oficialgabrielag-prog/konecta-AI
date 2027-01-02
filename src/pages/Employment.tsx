@@ -14,6 +14,7 @@ type Application = any;
 type QuestionDraft = { question_type: 'multiple_choice' | 'true_false' | 'short_answer'; prompt: string; options: string[]; correct_answer: any; points: number };
 
 const BLUE = '#0A66F0';
+const examForJob = (job: any) => Array.isArray(job?.employment_exams) ? job.employment_exams[0] : job?.employment_exams || null;
 const statusLabels: Record<string, string> = {
   sent: 'Candidatura enviada', exam_pending: 'Teste por realizar', exam_completed: 'Teste concluído',
   under_review: 'Em avaliação', interview: 'Entrevista', approved: 'Aprovado', rejected: 'Não selecionado', hired: 'Contratado'
@@ -32,6 +33,7 @@ export const Employment: React.FC<{ user: any; onOpenAuth: () => void }> = ({ us
   const [myApps, setMyApps] = useState<Application[]>([]);
   const [employerJobs, setEmployerJobs] = useState<Job[]>([]);
   const [employerApps, setEmployerApps] = useState<Application[]>([]);
+  const [employerAttempts, setEmployerAttempts] = useState<any[]>([]);
   const [organizations, setOrganizations] = useState<any[]>([]);
   const [candidateProfiles, setCandidateProfiles] = useState<Record<string, any>>({});
   const [loading, setLoading] = useState(true);
@@ -43,6 +45,8 @@ export const Employment: React.FC<{ user: any; onOpenAuth: () => void }> = ({ us
   const [coverLetter, setCoverLetter] = useState('');
   const [cvUrl, setCvUrl] = useState('');
   const [cvName, setCvName] = useState('');
+  const [cvFile, setCvFile] = useState<File | null>(null);
+  const [remainingSeconds, setRemainingSeconds] = useState(0);
   const [cvConsent, setCvConsent] = useState(false);
   const [showJobForm, setShowJobForm] = useState(false);
   const [showExamForm, setShowExamForm] = useState<Job | null>(null);
@@ -94,6 +98,14 @@ export const Employment: React.FC<{ user: any; onOpenAuth: () => void }> = ({ us
             .in('job_id', ids).order('applied_at', { ascending: false });
           if (applications.error) throw applications.error;
           setEmployerApps(applications.data || []);
+          const applicationIds = (applications.data || []).map((a: any) => a.id);
+          if (applicationIds.length) {
+            const attempts = await supabase.from('employment_exam_attempts')
+              .select('id,application_id,status,score,max_score,passed,submitted_at,employment_exam_answers(question_id,answer,points_awarded,employment_questions(prompt,question_type))')
+              .in('application_id', applicationIds).order('submitted_at', { ascending: false });
+            if (attempts.error) throw attempts.error;
+            setEmployerAttempts(attempts.data || []);
+          } else setEmployerAttempts([]);
           const candidateIds = Array.from(new Set((applications.data || []).map((a: any) => a.candidate_id)));
           if (candidateIds.length) {
             const profiles = await supabase.from('profiles').select('user_id,display_name,username,avatar_url,province,municipality').in('user_id', candidateIds);
@@ -103,11 +115,13 @@ export const Employment: React.FC<{ user: any; onOpenAuth: () => void }> = ({ us
           } else setCandidateProfiles({});
         } else {
           setEmployerApps([]);
+          setEmployerAttempts([]);
           setCandidateProfiles({});
         }
       } else {
         setEmployerJobs([]);
         setEmployerApps([]);
+        setEmployerAttempts([]);
       }
     } catch (error: any) {
       console.error('[KONECTA Empregos]', error);
@@ -167,14 +181,22 @@ export const Employment: React.FC<{ user: any; onOpenAuth: () => void }> = ({ us
     }
     setSaving(true);
     try {
+      let storedCvPath = cvUrl.trim() || null;
+      if (cvFile) {
+        const safeName = cvFile.name.normalize('NFKD').replace(/[^a-zA-Z0-9._-]/g, '_').slice(-100);
+        const path = `${user.id}/${Date.now()}-${safeName}`;
+        const uploaded = await supabase.storage.from('employment-cvs').upload(path, cvFile, { contentType: 'application/pdf', upsert: false });
+        if (uploaded.error) throw uploaded.error;
+        storedCvPath = uploaded.data.path;
+      }
       const { error } = await employmentService.apply({
         job_id: applyJob.id, candidate_id: user.id, cover_letter: coverLetter.trim(),
-        cv_url: cvUrl.trim() || null, cv_file_name: cvName.trim() || null, consent_to_share_cv: true,
-        status: applyJob.employment_exams?.length ? 'exam_pending' : 'sent'
+        cv_url: storedCvPath, cv_file_name: cvFile?.name || cvName.trim() || null, consent_to_share_cv: true,
+        status: examForJob(applyJob) ? 'exam_pending' : 'sent'
       });
       if (error) throw error;
       showToast('Candidatura enviada. A empresa será notificada.', 'success');
-      setApplyJob(null); setCoverLetter(''); setCvUrl(''); setCvName(''); setCvConsent(false);
+      setApplyJob(null); setCoverLetter(''); setCvUrl(''); setCvName(''); setCvFile(null); setCvConsent(false);
       await refresh();
     } catch (error: any) {
       showToast(error?.code === '23505' ? 'Já te candidataste a esta vaga.' : (error?.message || 'Falha ao enviar candidatura.'), 'error');
@@ -212,7 +234,7 @@ export const Employment: React.FC<{ user: any; onOpenAuth: () => void }> = ({ us
   };
 
   const openExam = async (application: Application) => {
-    const exam = application.employment_jobs?.employment_exams?.[0];
+    const exam = examForJob(application.employment_jobs);
     if (!exam) { showToast('Esta vaga ainda não tem um exame publicado.', 'info'); return; }
     setSaving(true);
     try {
@@ -225,17 +247,21 @@ export const Employment: React.FC<{ user: any; onOpenAuth: () => void }> = ({ us
       const current = (attempts || []).find((a: any) => a.status === 'in_progress');
       if (current) {
         setExamAttempt(current);
+        const saved = await supabase.from('employment_exam_answers').select('question_id,answer').eq('attempt_id', current.id);
+        if (saved.error) throw saved.error;
+        setAnswers(Object.fromEntries((saved.data || []).map((a: any) => [a.question_id, a.answer])));
       } else {
         const nextNumber = (attempts?.length || 0) + 1;
         if (nextNumber > exam.max_attempts) throw new Error('Atingiste o limite de tentativas deste exame.');
         const created = await employmentService.startAttempt(exam.id, application.id, user.id, nextNumber);
         if (created.error) throw created.error;
         setExamAttempt(created.data);
+        setAnswers({});
       }
+      setRemainingSeconds(Math.max(0, Number(exam.duration_minutes || 30) * 60 - (current ? Math.floor((Date.now() - new Date((current as any).started_at).getTime()) / 1000) : 0)));
       setExamMeta(exam);
       setExamQuestions(questions || []);
       setExamApplication(application);
-      setAnswers({});
     } catch (error: any) {
       showToast(error?.message || 'Não foi possível abrir o exame.', 'error');
     } finally { setSaving(false); }
@@ -255,11 +281,33 @@ export const Employment: React.FC<{ user: any; onOpenAuth: () => void }> = ({ us
       const { error } = await employmentService.submitAttempt(examAttempt.id);
       if (error) throw error;
       showToast('Teste submetido. O empresário recebeu uma notificação.', 'success');
-      setExamAttempt(null); setExamMeta(null); setExamQuestions([]); setExamApplication(null);
+      setExamAttempt(null); setExamMeta(null); setExamQuestions([]); setExamApplication(null); setRemainingSeconds(0);
       await refresh();
     } catch (error: any) {
       showToast(error?.message || 'Não foi possível submeter o teste.', 'error');
     } finally { setSaving(false); }
+  };
+
+  useEffect(() => {
+    if (!examAttempt || !examMeta) return;
+    const timer = window.setInterval(() => setRemainingSeconds((seconds) => Math.max(0, seconds - 1)), 1000);
+    return () => window.clearInterval(timer);
+  }, [examAttempt?.id, examMeta?.id]);
+
+  useEffect(() => {
+    if (examAttempt && examMeta && remainingSeconds === 0) {
+      void submitExam();
+    }
+  }, [remainingSeconds, examAttempt?.id, examMeta?.id]);
+
+  const openCv = async (application: Application) => {
+    if (!application.cv_url) return;
+    try {
+      if (/^https?:\\/\\//i.test(application.cv_url)) { window.open(application.cv_url, '_blank', 'noopener,noreferrer'); return; }
+      const { data, error } = await supabase.storage.from('employment-cvs').createSignedUrl(application.cv_url, 300);
+      if (error) throw error;
+      if (data?.signedUrl) window.open(data.signedUrl, '_blank', 'noopener,noreferrer');
+    } catch (error: any) { showToast(error?.message || 'Não foi possível abrir o CV.', 'error'); }
   };
 
   const changeStatus = async (application: Application, status: EmploymentStatus) => {
@@ -292,7 +340,7 @@ export const Employment: React.FC<{ user: any; onOpenAuth: () => void }> = ({ us
         {activeExam ? (
           <section className="mx-auto max-w-3xl rounded-3xl border border-slate-200 bg-white p-5 shadow-sm sm:p-8">
             <button onClick={() => { setExamAttempt(null); setExamMeta(null); }} className="mb-5 inline-flex items-center gap-2 text-sm font-bold text-[#0A66F0]"><ArrowLeft size={16}/> Voltar</button>
-            <div className="mb-5"><p className="text-xs font-bold uppercase tracking-wider text-[#0A66F0]">Exame online</p><h2 className="mt-1 text-2xl font-extrabold text-slate-900">{examMeta.title}</h2><p className="mt-2 text-sm text-slate-500">{examMeta.instructions}</p><p className="mt-2 flex items-center gap-2 text-xs text-slate-500"><Clock3 size={14}/> {examMeta.duration_minutes} minutos · Nota mínima {examMeta.passing_score}%</p></div>
+            <div className="mb-5"><p className="text-xs font-bold uppercase tracking-wider text-[#0A66F0]">Exame online</p><h2 className="mt-1 text-2xl font-extrabold text-slate-900">{examMeta.title}</h2><p className="mt-2 text-sm text-slate-500">{examMeta.instructions}</p><p className="mt-2 flex items-center gap-2 text-xs text-slate-500"><Clock3 size={14}/> {Math.floor(remainingSeconds/60)}:{String(remainingSeconds%60).padStart(2,'0')} restantes · Nota mínima {examMeta.passing_score}%</p></div>
             <div className="space-y-5">{examQuestions.map((q, index) => <div key={q.id} className="rounded-2xl border border-slate-200 p-4"><p className="text-xs font-bold text-[#0A66F0]">PERGUNTA {index + 1} · {q.points} {q.points === 1 ? 'ponto' : 'pontos'}</p><h3 className="mt-2 font-bold text-slate-900">{q.prompt}</h3>{q.question_type === 'short_answer' ? <textarea value={answers[q.id] || ''} onChange={(e) => setAnswers(v => ({...v,[q.id]:e.target.value}))} rows={4} className="mt-3 w-full rounded-xl border border-slate-200 p-3 text-sm" placeholder="Escreve a tua resposta..."/> : <div className="mt-3 grid gap-2">{(q.options || []).map((option: string, i: number) => <button key={i} onClick={() => setAnswers(v => ({...v,[q.id]:i}))} className={`rounded-xl border px-4 py-3 text-left text-sm transition ${answers[q.id] === i ? 'border-[#0A66F0] bg-blue-50 text-[#0A66F0] font-bold' : 'border-slate-200 hover:border-blue-300'}`}>{option}</button>)}</div>}</div>)}</div>
             <button disabled={saving || !examQuestions.length} onClick={submitExam} className="mt-6 flex w-full items-center justify-center gap-2 rounded-xl bg-[#0A66F0] px-5 py-3.5 font-bold text-white disabled:opacity-50">{saving ? <Loader2 className="animate-spin" size={18}/> : <Send size={17}/>} Submeter teste</button>
           </section>
@@ -311,13 +359,13 @@ export const Employment: React.FC<{ user: any; onOpenAuth: () => void }> = ({ us
               {filteredJobs.length===0 ? <EmptyState title="Ainda não há vagas disponíveis" body="As novas oportunidades publicadas por empresas verificadas vão aparecer aqui."/> : <div className="grid gap-3 lg:grid-cols-2">{filteredJobs.map(job=><article key={job.id} className="rounded-2xl border border-slate-200 bg-white p-4 shadow-[0_1px_2px_rgba(15,23,42,.03)] transition hover:border-blue-200 hover:shadow-sm sm:p-5"><div className="flex items-start gap-3"><div className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-blue-50 text-[#0A66F0]">{job.organizations?.logo_url?<img src={job.organizations.logo_url} alt="" className="h-full w-full rounded-2xl object-cover"/>:<Building2 size={23}/>}</div><div className="min-w-0 flex-1"><div className="flex flex-wrap items-center gap-1.5"><h2 className="font-extrabold text-slate-900">{job.title}</h2><BadgeCheck size={15} className="text-[#0A66F0]"/></div><p className="mt-0.5 text-sm text-slate-500">{job.organizations?.name || 'Empresa verificada'}</p></div></div><p className="mt-3 line-clamp-3 text-sm leading-6 text-slate-600">{job.description}</p><div className="mt-4 flex flex-wrap gap-x-4 gap-y-2 text-xs font-medium text-slate-500"><span className="inline-flex items-center gap-1"><MapPin size={13}/>{job.location}</span><span className="inline-flex items-center gap-1"><Laptop size={13}/>{job.work_mode==='remote'?'Remoto':job.work_mode==='hybrid'?'Híbrido':'Presencial'}</span><span className="inline-flex items-center gap-1"><Clock3 size={13}/>{job.employment_type==='full_time'?'Tempo inteiro':job.employment_type==='part_time'?'Meio período':job.employment_type==='internship'?'Estágio':job.employment_type==='contract'?'Contrato':'Temporário'}</span></div><div className="mt-4 flex items-center justify-between border-t border-slate-100 pt-3"><span className="text-xs font-bold text-slate-600">{job.salary_min||job.salary_max? `${job.salary_min||'—'} – ${job.salary_max||'—'} ${job.salary_currency}`:'Salário a negociar'}</span><button onClick={()=>setSelectedJob(job)} className="inline-flex items-center gap-1 text-sm font-extrabold text-[#0A66F0]">Ver vaga <ChevronRight size={16}/></button></div></article>)}</div>}
             </section>}
 
-            {tab === 'applications' && <section className="space-y-3"><div className="mb-2"><h2 className="text-xl font-extrabold text-slate-900">As tuas candidaturas</h2><p className="text-sm text-slate-500">Acompanha o processo de seleção e os testes pedidos pelas empresas.</p></div>{myApps.length===0?<EmptyState title="Ainda não te candidataste" body="Quando enviares uma candidatura, poderás acompanhar aqui o seu estado."/>:myApps.map(app=><article key={app.id} className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5"><div className="flex flex-wrap items-start justify-between gap-3"><div><h3 className="font-extrabold text-slate-900">{app.employment_jobs?.title || 'Vaga'}</h3><p className="mt-1 text-sm text-slate-500">{app.employment_jobs?.organizations?.name || 'Empresa'} · {app.employment_jobs?.location}</p></div><span className={`rounded-full px-3 py-1 text-xs font-bold ${statusStyles[app.status]||'bg-slate-100 text-slate-600'}`}>{statusLabels[app.status]||app.status}</span></div>{app.status==='exam_pending' && app.employment_jobs?.employment_exams?.[0] && <button onClick={()=>openExam(app)} disabled={saving} className="mt-4 inline-flex items-center gap-2 rounded-xl bg-[#0A66F0] px-4 py-2.5 text-sm font-bold text-white disabled:opacity-50"><ClipboardCheck size={16}/> Realizar exame online</button>}{app.status==='approved'&&<p className="mt-3 text-sm text-emerald-700">A tua candidatura foi aprovada. A contratação será confirmada pela empresa.</p>}{app.status==='hired'&&<p className="mt-3 text-sm font-bold text-emerald-700">Parabéns! A contratação foi confirmada.</p>}</article>)}</section>}
+            {tab === 'applications' && <section className="space-y-3"><div className="mb-2"><h2 className="text-xl font-extrabold text-slate-900">As tuas candidaturas</h2><p className="text-sm text-slate-500">Acompanha o processo de seleção e os testes pedidos pelas empresas.</p></div>{myApps.length===0?<EmptyState title="Ainda não te candidataste" body="Quando enviares uma candidatura, poderás acompanhar aqui o seu estado."/>:myApps.map(app=><article key={app.id} className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5"><div className="flex flex-wrap items-start justify-between gap-3"><div><h3 className="font-extrabold text-slate-900">{app.employment_jobs?.title || 'Vaga'}</h3><p className="mt-1 text-sm text-slate-500">{app.employment_jobs?.organizations?.name || 'Empresa'} · {app.employment_jobs?.location}</p></div><span className={`rounded-full px-3 py-1 text-xs font-bold ${statusStyles[app.status]||'bg-slate-100 text-slate-600'}`}>{statusLabels[app.status]||app.status}</span></div>{app.status==='exam_pending' && examForJob(app.employment_jobs) && <button onClick={()=>openExam(app)} disabled={saving} className="mt-4 inline-flex items-center gap-2 rounded-xl bg-[#0A66F0] px-4 py-2.5 text-sm font-bold text-white disabled:opacity-50"><ClipboardCheck size={16}/> Realizar exame online</button>}{app.status==='approved'&&<p className="mt-3 text-sm text-emerald-700">A tua candidatura foi aprovada. A contratação será confirmada pela empresa.</p>}{app.status==='hired'&&<p className="mt-3 text-sm font-bold text-emerald-700">Parabéns! A contratação foi confirmada.</p>}</article>)}</section>}
 
             {tab === 'employer' && <section>
               <div className="mb-4 flex flex-wrap items-end justify-between gap-3"><div><h2 className="text-xl font-extrabold text-slate-900">Gestão de recrutamento</h2><p className="text-sm text-slate-500">Publica vagas, cria exames e avalia candidatos.</p></div><button onClick={()=>setShowJobForm(true)} disabled={!organizations.some((o:any)=>o.verification_status==='verified')} className="inline-flex items-center gap-2 rounded-xl bg-[#0A66F0] px-4 py-2.5 text-sm font-bold text-white disabled:cursor-not-allowed disabled:opacity-40"><Plus size={17}/> Publicar vaga</button></div>
               {organizations.length===0?<EmptyState title="Ainda não geres uma organização" body="Cria uma organização na KONECTA e solicita a verificação para poderes publicar vagas."/>:!organizations.some((o:any)=>o.verification_status==='verified')?<EmptyState title="Verificação empresarial necessária" body="Só empresas verificadas podem publicar oportunidades. Conclui a verificação da tua organização para ativar o recrutamento."/>:null}
               <div className="mb-5 grid gap-3 sm:grid-cols-3"><Stat label="Vagas" value={employerJobs.length}/><Stat label="Candidaturas" value={employerApps.length}/><Stat label="Em avaliação" value={employerApps.filter(a=>['sent','exam_pending','exam_completed','under_review'].includes(a.status)).length}/></div>
-              {employerJobs.length===0?<EmptyState title="Ainda não publicaste vagas" body="As tuas oportunidades e respetivas candidaturas serão geridas aqui."/>:<div className="space-y-3">{employerJobs.map(job=><article key={job.id} className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5"><div className="flex flex-wrap items-start justify-between gap-3"><div><h3 className="font-extrabold text-slate-900">{job.title}</h3><p className="mt-1 text-xs text-slate-500">{job.organizations?.name} · {job.location} · {job.status==='published'?'Publicada':job.status}</p></div><button onClick={()=>setShowExamForm(job)} disabled={Boolean(job.employment_exams?.length)} className="rounded-xl border border-blue-200 px-3 py-2 text-xs font-bold text-[#0A66F0] disabled:opacity-40">{job.employment_exams?.length?'Exame criado':'Criar exame'}</button></div><div className="mt-4 space-y-2">{employerApps.filter(a=>a.job_id===job.id).length===0?<p className="text-xs text-slate-400">Ainda sem candidaturas.</p>:employerApps.filter(a=>a.job_id===job.id).map(app=><div key={app.id} className="rounded-xl bg-slate-50 p-3"><div className="flex flex-wrap items-center justify-between gap-2"><div><p className="text-sm font-bold text-slate-800">{candidateProfiles[app.candidate_id]?.display_name||candidateProfiles[app.candidate_id]?.username||'Candidato KONECTA'}</p><p className="text-[11px] text-slate-500">{candidateProfiles[app.candidate_id]?.province||'Angola'} · {new Date(app.applied_at).toLocaleDateString('pt-AO')}</p></div><span className={`rounded-full px-2.5 py-1 text-[10px] font-bold ${statusStyles[app.status]||'bg-slate-100 text-slate-600'}`}>{statusLabels[app.status]}</span></div>{app.cv_url&&<a href={app.cv_url} target="_blank" rel="noreferrer" className="mt-2 inline-flex items-center gap-1 text-xs font-bold text-[#0A66F0]"><FileText size={13}/> Abrir CV <ExternalLink size={12}/></a>}{app.cover_letter&&<p className="mt-2 text-xs leading-5 text-slate-600">{app.cover_letter}</p>}<div className="mt-3 flex flex-wrap gap-2">{[['under_review','Em avaliação'],['interview','Convidar para entrevista'],['approved','Aprovar'],['rejected','Rejeitar'],['hired','Confirmar contratação']].filter(([s])=>app.status!=='hired'&&app.status!=='rejected'&&s!==app.status).map(([s,label])=><button key={s} disabled={saving} onClick={()=>changeStatus(app,s as EmploymentStatus)} className={`rounded-lg px-2.5 py-2 text-[10px] font-bold disabled:opacity-50 ${s==='hired'?'bg-emerald-600 text-white':s==='rejected'?'bg-rose-50 text-rose-700':'bg-white border border-slate-200 text-slate-700 hover:border-blue-300'}`}>{label}</button>)}</div></div>)}</div></article>)}</div>}
+              {employerJobs.length===0?<EmptyState title="Ainda não publicaste vagas" body="As tuas oportunidades e respetivas candidaturas serão geridas aqui."/>:<div className="space-y-3">{employerJobs.map(job=><article key={job.id} className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5"><div className="flex flex-wrap items-start justify-between gap-3"><div><h3 className="font-extrabold text-slate-900">{job.title}</h3><p className="mt-1 text-xs text-slate-500">{job.organizations?.name} · {job.location} · {job.status==='published'?'Publicada':job.status}</p></div><button onClick={()=>setShowExamForm(job)} disabled={Boolean(examForJob(job))} className="rounded-xl border border-blue-200 px-3 py-2 text-xs font-bold text-[#0A66F0] disabled:opacity-40">{examForJob(job)?'Exame criado':'Criar exame'}</button></div><div className="mt-4 space-y-2">{employerApps.filter(a=>a.job_id===job.id).length===0?<p className="text-xs text-slate-400">Ainda sem candidaturas.</p>:employerApps.filter(a=>a.job_id===job.id).map(app=><div key={app.id} className="rounded-xl bg-slate-50 p-3"><div className="flex flex-wrap items-center justify-between gap-2"><div><p className="text-sm font-bold text-slate-800">{candidateProfiles[app.candidate_id]?.display_name||candidateProfiles[app.candidate_id]?.username||'Candidato KONECTA'}</p><p className="text-[11px] text-slate-500">{candidateProfiles[app.candidate_id]?.province||'Angola'} · {new Date(app.applied_at).toLocaleDateString('pt-AO')}</p></div><span className={`rounded-full px-2.5 py-1 text-[10px] font-bold ${statusStyles[app.status]||'bg-slate-100 text-slate-600'}`}>{statusLabels[app.status]}</span></div>{app.cv_url&&<button type="button" onClick={()=>openCv(app)} className="mt-2 inline-flex items-center gap-1 text-xs font-bold text-[#0A66F0]"><FileText size={13}/> Abrir CV <ExternalLink size={12}/></button>}{app.cover_letter&&<p className="mt-2 text-xs leading-5 text-slate-600">{app.cover_letter}</p>}{employerAttempts.filter(a=>a.application_id===app.id&&a.status!=='in_progress').map(attempt=><div key={attempt.id} className="mt-3 rounded-lg border border-blue-100 bg-blue-50/70 p-3"><p className="text-xs font-extrabold text-blue-900">Resultado do exame {attempt.score!==null&&attempt.max_score!==null?`· ${attempt.score}/${attempt.max_score} pontos`: '· avaliação escrita pendente'}</p>{attempt.passed!==null&&<p className="mt-1 text-[11px] font-semibold text-blue-800">{attempt.passed?'Atingiu a nota mínima':'Não atingiu a nota mínima'}</p>}{(attempt.employment_exam_answers||[]).filter((a:any)=>a.employment_questions?.question_type==='short_answer').map((a:any)=><p key={a.question_id} className="mt-2 text-xs text-slate-700"><b>{a.employment_questions?.prompt}</b><br/>{String(a.answer||'')}</p>)}</div>)}<div className="mt-3 flex flex-wrap gap-2">{[['under_review','Em avaliação'],['interview','Convidar para entrevista'],['approved','Aprovar'],['rejected','Rejeitar'],['hired','Confirmar contratação']].filter(([s])=>app.status!=='hired'&&app.status!=='rejected'&&s!==app.status&&(s!=='hired'||app.status==='approved')&&(s!=='approved'||['exam_completed','under_review','interview'].includes(app.status))).map(([s,label])=><button key={s} disabled={saving} onClick={()=>changeStatus(app,s as EmploymentStatus)} className={`rounded-lg px-2.5 py-2 text-[10px] font-bold disabled:opacity-50 ${s==='hired'?'bg-emerald-600 text-white':s==='rejected'?'bg-rose-50 text-rose-700':'bg-white border border-slate-200 text-slate-700 hover:border-blue-300'}`}>{label}</button>)}</div></div>)}</div></article>)}</div>}
             </section>}
           </>
         )}
@@ -325,7 +373,7 @@ export const Employment: React.FC<{ user: any; onOpenAuth: () => void }> = ({ us
 
       {selectedJob && <Modal title={selectedJob.title} onClose={()=>setSelectedJob(null)}><p className="text-sm font-semibold text-slate-600">{selectedJob.organizations?.name}</p><div className="my-3 flex flex-wrap gap-3 text-xs text-slate-500"><span>{selectedJob.location}</span><span>{selectedJob.work_mode==='remote'?'Remoto':selectedJob.work_mode==='hybrid'?'Híbrido':'Presencial'}</span><span>{selectedJob.positions} vaga(s)</span></div><p className="whitespace-pre-wrap text-sm leading-6 text-slate-700">{selectedJob.description}</p>{selectedJob.requirements?.length>0&&<div className="mt-4"><h4 className="font-bold text-slate-900">Requisitos</h4><ul className="mt-2 list-disc pl-5 text-sm text-slate-600">{selectedJob.requirements.map((r:string,i:number)=><li key={i}>{r}</li>)}</ul></div>}<button onClick={()=>{setApplyJob(selectedJob);setSelectedJob(null);}} className="mt-5 w-full rounded-xl bg-[#0A66F0] py-3 font-bold text-white">Candidatar-me</button></Modal>}
 
-      {applyJob && <Modal title="Enviar candidatura" onClose={()=>setApplyJob(null)}><form onSubmit={submitApplication} className="space-y-3"><p className="text-sm text-slate-500">A candidatura para <b>{applyJob.title}</b> será enviada à empresa responsável.</p><label className="block text-xs font-bold text-slate-700">Carta de apresentação<textarea value={coverLetter} onChange={e=>setCoverLetter(e.target.value)} rows={4} maxLength={4000} className="mt-1 w-full rounded-xl border border-slate-200 p-3 text-sm" placeholder="Fala brevemente sobre a tua experiência e motivação."/></label><label className="block text-xs font-bold text-slate-700">Link do teu CV (PDF ou portefólio)<input value={cvUrl} onChange={e=>setCvUrl(e.target.value)} type="url" className="mt-1 w-full rounded-xl border border-slate-200 p-3 text-sm" placeholder="https://..."/></label><label className="block text-xs font-bold text-slate-700">Nome do ficheiro<input value={cvName} onChange={e=>setCvName(e.target.value)} className="mt-1 w-full rounded-xl border border-slate-200 p-3 text-sm" placeholder="CV_Nome.pdf"/></label><label className="flex items-start gap-2 text-xs text-slate-600"><input type="checkbox" checked={cvConsent} onChange={e=>setCvConsent(e.target.checked)} className="mt-0.5 accent-[#0A66F0]"/><span>Autorizo a partilha dos dados desta candidatura e do CV com a empresa responsável pela vaga.</span></label><button disabled={saving||!cvConsent} className="w-full rounded-xl bg-[#0A66F0] py-3 font-bold text-white disabled:opacity-50">{saving?'A enviar...':'Enviar candidatura'}</button></form></Modal>}
+      {applyJob && <Modal title="Enviar candidatura" onClose={()=>setApplyJob(null)}><form onSubmit={submitApplication} className="space-y-3"><p className="text-sm text-slate-500">A candidatura para <b>{applyJob.title}</b> será enviada à empresa responsável.</p><label className="block text-xs font-bold text-slate-700">Carta de apresentação<textarea value={coverLetter} onChange={e=>setCoverLetter(e.target.value)} rows={4} maxLength={4000} className="mt-1 w-full rounded-xl border border-slate-200 p-3 text-sm" placeholder="Fala brevemente sobre a tua experiência e motivação."/></label><label className="block text-xs font-bold text-slate-700">Link do teu CV (PDF ou portefólio)<input value={cvUrl} onChange={e=>setCvUrl(e.target.value)} type="url" className="mt-1 w-full rounded-xl border border-slate-200 p-3 text-sm" placeholder="https://..."/></label><label className="block text-xs font-bold text-slate-700">Carregar CV em PDF (máx. 10 MB)<input type="file" accept="application/pdf,.pdf" onChange={e=>setCvFile(e.target.files?.[0] || null)} className="mt-1 w-full rounded-xl border border-slate-200 p-3 text-sm"/></label><label className="block text-xs font-bold text-slate-700">Ou link do CV / portefólio<input value={cvUrl} onChange={e=>setCvUrl(e.target.value)} type="url" className="mt-1 w-full rounded-xl border border-slate-200 p-3 text-sm" placeholder="https://..."/></label><label className="flex items-start gap-2 text-xs text-slate-600"><input type="checkbox" checked={cvConsent} onChange={e=>setCvConsent(e.target.checked)} className="mt-0.5 accent-[#0A66F0]"/><span>Autorizo a partilha dos dados desta candidatura e do CV com a empresa responsável pela vaga.</span></label><button disabled={saving||!cvConsent} className="w-full rounded-xl bg-[#0A66F0] py-3 font-bold text-white disabled:opacity-50">{saving?'A enviar...':'Enviar candidatura'}</button></form></Modal>}
 
       {showJobForm && <Modal title="Publicar uma vaga" onClose={()=>setShowJobForm(false)}><form onSubmit={createJob} className="space-y-3"><Field label="Empresa"><select required value={jobForm.organization_id} onChange={e=>setJobForm(v=>({...v,organization_id:e.target.value}))} className="w-full rounded-xl border border-slate-200 p-3 text-sm"><option value="">Selecionar empresa verificada</option>{organizations.filter((o:any)=>o.verification_status==='verified').map((o:any)=><option key={o.id} value={o.id}>{o.name}</option>)}</select></Field><Field label="Título da vaga"><input required value={jobForm.title} onChange={e=>setJobForm(v=>({...v,title:e.target.value}))} className="w-full rounded-xl border border-slate-200 p-3 text-sm" placeholder="Ex.: Técnico de informática"/></Field><div className="grid grid-cols-2 gap-3"><Field label="Área"><input value={jobForm.category} onChange={e=>setJobForm(v=>({...v,category:e.target.value}))} className="w-full rounded-xl border border-slate-200 p-3 text-sm"/></Field><Field label="Localização"><input value={jobForm.location} onChange={e=>setJobForm(v=>({...v,location:e.target.value}))} className="w-full rounded-xl border border-slate-200 p-3 text-sm"/></Field><Field label="Regime"><select value={jobForm.work_mode} onChange={e=>setJobForm(v=>({...v,work_mode:e.target.value}))} className="w-full rounded-xl border border-slate-200 p-3 text-sm"><option value="onsite">Presencial</option><option value="hybrid">Híbrido</option><option value="remote">Remoto</option></select></Field><Field label="Tipo de contrato"><select value={jobForm.employment_type} onChange={e=>setJobForm(v=>({...v,employment_type:e.target.value}))} className="w-full rounded-xl border border-slate-200 p-3 text-sm"><option value="full_time">Tempo inteiro</option><option value="part_time">Meio período</option><option value="contract">Contrato</option><option value="internship">Estágio</option><option value="temporary">Temporário</option></select></Field><Field label="Salário mínimo (AOA)"><input type="number" min="0" value={jobForm.salary_min} onChange={e=>setJobForm(v=>({...v,salary_min:e.target.value}))} className="w-full rounded-xl border border-slate-200 p-3 text-sm"/></Field><Field label="Salário máximo (AOA)"><input type="number" min="0" value={jobForm.salary_max} onChange={e=>setJobForm(v=>({...v,salary_max:e.target.value}))} className="w-full rounded-xl border border-slate-200 p-3 text-sm"/></Field></div><Field label="Descrição e responsabilidades"><textarea required minLength={20} rows={5} value={jobForm.description} onChange={e=>setJobForm(v=>({...v,description:e.target.value}))} className="w-full rounded-xl border border-slate-200 p-3 text-sm" placeholder="Descreve a função, responsabilidades e perfil procurado."/></Field><Field label="Data limite para candidaturas"><input type="date" value={jobForm.application_deadline} onChange={e=>setJobForm(v=>({...v,application_deadline:e.target.value}))} className="w-full rounded-xl border border-slate-200 p-3 text-sm"/></Field><button disabled={saving} className="w-full rounded-xl bg-[#0A66F0] py-3 font-bold text-white disabled:opacity-50">{saving?'A publicar...':'Publicar vaga'}</button></form></Modal>}
 
