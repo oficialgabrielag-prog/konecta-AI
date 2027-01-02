@@ -179,6 +179,10 @@ export const Employment: React.FC<{ user: any; onOpenAuth: () => void }> = ({ us
       showToast('Confirma que autorizas a partilha do CV com esta empresa.', 'error');
       return;
     }
+    if (cvFile && (cvFile.type !== 'application/pdf' || cvFile.size > 10 * 1024 * 1024)) {
+      showToast('O CV deve ser um PDF com tamanho máximo de 10 MB.', 'error');
+      return;
+    }
     setSaving(true);
     try {
       let storedCvPath = cvUrl.trim() || null;
@@ -240,7 +244,7 @@ export const Employment: React.FC<{ user: any; onOpenAuth: () => void }> = ({ us
     try {
       const [{ data: questions, error: qError }, { data: attempts, error: aError }] = await Promise.all([
         supabase.from('employment_questions').select('id,question_type,prompt,options,points,position').eq('exam_id', exam.id).order('position'),
-        supabase.from('employment_exam_attempts').select('id,attempt_number,status').eq('application_id', application.id).eq('candidate_id', user.id).order('attempt_number', { ascending: false })
+        supabase.from('employment_exam_attempts').select('id,attempt_number,status,started_at').eq('application_id', application.id).eq('candidate_id', user.id).order('attempt_number', { ascending: false })
       ]);
       if (qError) throw qError;
       if (aError) throw aError;
@@ -265,6 +269,11 @@ export const Employment: React.FC<{ user: any; onOpenAuth: () => void }> = ({ us
     } catch (error: any) {
       showToast(error?.message || 'Não foi possível abrir o exame.', 'error');
     } finally { setSaving(false); }
+  };
+
+  const saveLiveAnswer = (questionId: string, answer: unknown) => {
+    setAnswers((current) => ({ ...current, [questionId]: answer }));
+    if (examAttempt?.id) void employmentService.saveAnswer(examAttempt.id, questionId, answer);
   };
 
   const submitExam = async () => {
@@ -341,7 +350,7 @@ export const Employment: React.FC<{ user: any; onOpenAuth: () => void }> = ({ us
           <section className="mx-auto max-w-3xl rounded-3xl border border-slate-200 bg-white p-5 shadow-sm sm:p-8">
             <button onClick={() => { setExamAttempt(null); setExamMeta(null); }} className="mb-5 inline-flex items-center gap-2 text-sm font-bold text-[#0A66F0]"><ArrowLeft size={16}/> Voltar</button>
             <div className="mb-5"><p className="text-xs font-bold uppercase tracking-wider text-[#0A66F0]">Exame online</p><h2 className="mt-1 text-2xl font-extrabold text-slate-900">{examMeta.title}</h2><p className="mt-2 text-sm text-slate-500">{examMeta.instructions}</p><p className="mt-2 flex items-center gap-2 text-xs text-slate-500"><Clock3 size={14}/> {Math.floor(remainingSeconds/60)}:{String(remainingSeconds%60).padStart(2,'0')} restantes · Nota mínima {examMeta.passing_score}%</p></div>
-            <div className="space-y-5">{examQuestions.map((q, index) => <div key={q.id} className="rounded-2xl border border-slate-200 p-4"><p className="text-xs font-bold text-[#0A66F0]">PERGUNTA {index + 1} · {q.points} {q.points === 1 ? 'ponto' : 'pontos'}</p><h3 className="mt-2 font-bold text-slate-900">{q.prompt}</h3>{q.question_type === 'short_answer' ? <textarea value={answers[q.id] || ''} onChange={(e) => setAnswers(v => ({...v,[q.id]:e.target.value}))} rows={4} className="mt-3 w-full rounded-xl border border-slate-200 p-3 text-sm" placeholder="Escreve a tua resposta..."/> : <div className="mt-3 grid gap-2">{(q.options || []).map((option: string, i: number) => <button key={i} onClick={() => setAnswers(v => ({...v,[q.id]:i}))} className={`rounded-xl border px-4 py-3 text-left text-sm transition ${answers[q.id] === i ? 'border-[#0A66F0] bg-blue-50 text-[#0A66F0] font-bold' : 'border-slate-200 hover:border-blue-300'}`}>{option}</button>)}</div>}</div>)}</div>
+            <div className="space-y-5">{examQuestions.map((q, index) => <div key={q.id} className="rounded-2xl border border-slate-200 p-4"><p className="text-xs font-bold text-[#0A66F0]">PERGUNTA {index + 1} · {q.points} {q.points === 1 ? 'ponto' : 'pontos'}</p><h3 className="mt-2 font-bold text-slate-900">{q.prompt}</h3>{q.question_type === 'short_answer' ? <textarea value={answers[q.id] || ''} onChange={(e) => setAnswers(v => ({...v,[q.id]:e.target.value}))} onBlur={() => { if (examAttempt?.id && answers[q.id] !== undefined) void employmentService.saveAnswer(examAttempt.id, q.id, answers[q.id]); }} rows={4} className="mt-3 w-full rounded-xl border border-slate-200 p-3 text-sm" placeholder="Escreve a tua resposta..."/> : <div className="mt-3 grid gap-2">{(q.options || []).map((option: string, i: number) => <button key={i} onClick={() => saveLiveAnswer(q.id, i)} className={`rounded-xl border px-4 py-3 text-left text-sm transition ${answers[q.id] === i ? 'border-[#0A66F0] bg-blue-50 text-[#0A66F0] font-bold' : 'border-slate-200 hover:border-blue-300'}`}>{option}</button>)}</div>}</div>)}</div>
             <button disabled={saving || !examQuestions.length} onClick={submitExam} className="mt-6 flex w-full items-center justify-center gap-2 rounded-xl bg-[#0A66F0] px-5 py-3.5 font-bold text-white disabled:opacity-50">{saving ? <Loader2 className="animate-spin" size={18}/> : <Send size={17}/>} Submeter teste</button>
           </section>
         ) : (
