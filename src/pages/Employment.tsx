@@ -160,6 +160,7 @@ export const Employment: React.FC<{ user: any; onOpenAuth: () => void }> = ({ us
         salary_min: jobForm.salary_min ? Number(jobForm.salary_min) : null,
         salary_max: jobForm.salary_max ? Number(jobForm.salary_max) : null,
         positions: Math.max(1, Number(jobForm.positions) || 1),
+        requirements: jobForm.requirements.split(/\\r?\\n/).map((item) => item.trim()).filter(Boolean),
         application_deadline: jobForm.application_deadline ? new Date(jobForm.application_deadline).toISOString() : null,
         status: 'published'
       });
