@@ -3,7 +3,7 @@ import { motion } from 'motion/react';
 import {
   BriefcaseBusiness, MapPin, Clock3, Building2, Search, Plus, FileText, ClipboardCheck,
   Users, CheckCircle2, XCircle, CalendarDays, ArrowLeft, ExternalLink, GraduationCap,
-  Loader2, BadgeCheck, CircleHelp, Send, ChevronRight, Laptop, Banknote, Filter
+  Loader2, BadgeCheck, CircleHelp, Send, ChevronRight, Laptop, Banknote, Filter, ShieldCheck
 } from 'lucide-react';
 import { supabase } from '../lib/supabaseClient';
 import { employmentService, EmploymentStatus } from '../domains/employment/employmentService';
@@ -26,9 +26,13 @@ const statusStyles: Record<string, string> = {
   rejected: 'bg-rose-50 text-rose-700', hired: 'bg-emerald-100 text-emerald-800'
 };
 
-export const Employment: React.FC<{ user: any; onOpenAuth: () => void }> = ({ user, onOpenAuth }) => {
+export const Employment: React.FC<{ user: any; onOpenAuth: () => void; isAdmin?: boolean }> = ({ user, onOpenAuth, isAdmin = false }) => {
   const { showToast } = useToast();
-  const [tab, setTab] = useState<'jobs' | 'applications' | 'employer'>('jobs');
+  const [tab, setTab] = useState<'jobs' | 'applications' | 'employer' | 'admin'>('jobs');
+  const [jobReports, setJobReports] = useState<any[]>([]);
+  const [reportJob, setReportJob] = useState<Job | null>(null);
+  const [reportReason, setReportReason] = useState('fake_job');
+  const [reportDescription, setReportDescription] = useState('');
   const [jobs, setJobs] = useState<Job[]>([]);
   const [myApps, setMyApps] = useState<Application[]>([]);
   const [employerJobs, setEmployerJobs] = useState<Job[]>([]);
@@ -84,6 +88,11 @@ export const Employment: React.FC<{ user: any; onOpenAuth: () => void }> = ({ us
       setJobs(jobsRes.data || []);
       setOrganizations(orgRes.data || []);
       setMyApps(appsRes.data || []);
+      if (isAdmin) {
+        const reports = await supabase.from('employment_job_reports').select('*, employment_jobs(title, organizations(name))').order('created_at', { ascending: false });
+        if (reports.error) throw reports.error;
+        setJobReports(reports.data || []);
+      }
       const orgIds = (orgRes.data || []).map((o: any) => o.id);
       if (orgIds.length) {
         const ownJobs = await supabase.from('employment_jobs')
@@ -129,7 +138,7 @@ export const Employment: React.FC<{ user: any; onOpenAuth: () => void }> = ({ us
     } finally {
       setLoading(false);
     }
-  }, [user.id, showToast]);
+  }, [user.id, showToast, isAdmin]);
 
   useEffect(() => { void refresh(); }, [refresh]);
 
@@ -327,6 +336,30 @@ export const Employment: React.FC<{ user: any; onOpenAuth: () => void }> = ({ us
     } catch (error: any) { showToast(error?.message || 'Não foi possível abrir o CV.', 'error'); }
   };
 
+  const submitJobReport = async (event: React.FormEvent) => {
+    event.preventDefault();
+    if (!reportJob) return;
+    setSaving(true);
+    try {
+      const { error } = await supabase.from('employment_job_reports').insert({ job_id: reportJob.id, reporter_id: user.id, reason: reportReason, description: reportDescription.trim() });
+      if (error) throw error;
+      showToast('Denúncia enviada para análise da KONECTA.', 'success');
+      setReportJob(null); setReportDescription(''); setReportReason('fake_job');
+    } catch (error: any) { showToast(error?.message || 'Não foi possível enviar a denúncia.', 'error'); }
+    finally { setSaving(false); }
+  };
+
+  const updateJobReport = async (id: string, status: 'reviewed' | 'dismissed') => {
+    setSaving(true);
+    try {
+      const { error } = await supabase.from('employment_job_reports').update({ status, reviewed_by: user.id, reviewed_at: new Date().toISOString() }).eq('id', id);
+      if (error) throw error;
+      showToast('Denúncia atualizada.', 'success');
+      await refresh();
+    } catch (error: any) { showToast(error?.message || 'Não foi possível atualizar a denúncia.', 'error'); }
+    finally { setSaving(false); }
+  };
+
   const changeStatus = async (application: Application, status: EmploymentStatus) => {
     setSaving(true);
     try {
@@ -364,7 +397,7 @@ export const Employment: React.FC<{ user: any; onOpenAuth: () => void }> = ({ us
         ) : (
           <>
             <div className="mb-5 flex flex-wrap gap-2">
-              {([['jobs','Vagas',BriefcaseBusiness],['applications','Minhas candidaturas',FileText],['employer','Painel empresarial',Building2]] as const).map(([id,label,Icon]) => <button key={id} onClick={() => setTab(id)} className={`inline-flex items-center gap-2 rounded-full px-4 py-2.5 text-sm font-bold transition ${tab===id?'bg-[#0A66F0] text-white shadow-sm':'bg-white text-slate-600 border border-slate-200 hover:border-blue-300'}`}><Icon size={16}/>{label}</button>)}
+              {([['jobs','Vagas',BriefcaseBusiness],['applications','Minhas candidaturas',FileText],['employer','Painel empresarial',Building2],...(isAdmin?[['admin','Denúncias',ShieldCheck] as const]:[])] as const).map(([id,label,Icon]) => <button key={id} onClick={() => setTab(id)} className={`inline-flex items-center gap-2 rounded-full px-4 py-2.5 text-sm font-bold transition ${tab===id?'bg-[#0A66F0] text-white shadow-sm':'bg-white text-slate-600 border border-slate-200 hover:border-blue-300'}`}><Icon size={16}/>{label}</button>)}
             </div>
 
             {tab === 'jobs' && <section>
@@ -378,6 +411,8 @@ export const Employment: React.FC<{ user: any; onOpenAuth: () => void }> = ({ us
 
             {tab === 'applications' && <section className="space-y-3"><div className="mb-2"><h2 className="text-xl font-extrabold text-slate-900">As tuas candidaturas</h2><p className="text-sm text-slate-500">Acompanha o processo de seleção e os testes pedidos pelas empresas.</p></div>{myApps.length===0?<EmptyState title="Ainda não te candidataste" body="Quando enviares uma candidatura, poderás acompanhar aqui o seu estado."/>:myApps.map(app=><article key={app.id} className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5"><div className="flex flex-wrap items-start justify-between gap-3"><div><h3 className="font-extrabold text-slate-900">{app.employment_jobs?.title || 'Vaga'}</h3><p className="mt-1 text-sm text-slate-500">{app.employment_jobs?.organizations?.name || 'Empresa'} · {app.employment_jobs?.location}</p></div><span className={`rounded-full px-3 py-1 text-xs font-bold ${statusStyles[app.status]||'bg-slate-100 text-slate-600'}`}>{statusLabels[app.status]||app.status}</span></div>{app.status==='exam_pending' && examForJob(app.employment_jobs) && <button onClick={()=>openExam(app)} disabled={saving} className="mt-4 inline-flex items-center gap-2 rounded-xl bg-[#0A66F0] px-4 py-2.5 text-sm font-bold text-white disabled:opacity-50"><ClipboardCheck size={16}/> Realizar exame online</button>}{app.status==='exam_completed'&&examForJob(app.employment_jobs)?.reveal_score&&app.employment_exam_attempts?.length>0&&<p className="mt-3 text-sm font-semibold text-blue-700">Resultado do teste: {app.employment_exam_attempts[0].score!==null&&app.employment_exam_attempts[0].max_score!==null?`${app.employment_exam_attempts[0].score}/${app.employment_exam_attempts[0].max_score} pontos · ${app.employment_exam_attempts[0].passed?'Aprovado no teste':'Não atingiu a nota mínima'}`:'Respostas recebidas. A empresa fará a avaliação manual.'}</p>}{app.status==='approved'&&<p className="mt-3 text-sm text-emerald-700">A tua candidatura foi aprovada. A contratação será confirmada pela empresa.</p>}{app.status==='hired'&&<p className="mt-3 text-sm font-bold text-emerald-700">Parabéns! A contratação foi confirmada.</p>}</article>)}</section>}
 
+            {tab === 'admin' && isAdmin && <section><div className="mb-4"><h2 className="text-xl font-extrabold text-slate-900">Denúncias de vagas</h2><p className="text-sm text-slate-500">Analisa suspeitas de fraude, vagas falsas e práticas abusivas.</p></div>{jobReports.length===0?<EmptyState title="Sem denúncias pendentes" body="As denúncias recebidas aparecerão aqui para revisão da equipa KONECTA."/>:<div className="space-y-3">{jobReports.map(report=><article key={report.id} className="rounded-2xl border border-slate-200 bg-white p-4"><div className="flex items-start justify-between gap-3"><div><h3 className="font-extrabold text-slate-900">{report.employment_jobs?.title||'Vaga'}</h3><p className="text-xs text-slate-500">{report.employment_jobs?.organizations?.name||'Empresa'} · {new Date(report.created_at).toLocaleDateString('pt-AO')}</p></div><span className={`rounded-full px-3 py-1 text-xs font-bold ${report.status==='pending'?'bg-amber-50 text-amber-700':'bg-slate-100 text-slate-600'}`}>{report.status==='pending'?'Pendente':report.status==='reviewed'?'Analisada':'Arquivada'}</span></div><p className="mt-2 text-sm font-semibold text-rose-700">{({fake_job:'Vaga falsa',scam:'Fraude / pedido de pagamento',misleading:'Informação enganosa',discrimination:'Discriminação',other:'Outro'}) as any}[report.reason]}</p>{report.description&&<p className="mt-1 text-sm text-slate-600">{report.description}</p>}{report.status==='pending'&&<div className="mt-3 flex gap-2"><button onClick={()=>updateJobReport(report.id,'reviewed')} disabled={saving} className="rounded-lg bg-[#0A66F0] px-3 py-2 text-xs font-bold text-white">Marcar analisada</button><button onClick={()=>updateJobReport(report.id,'dismissed')} disabled={saving} className="rounded-lg border border-slate-200 px-3 py-2 text-xs font-bold text-slate-600">Arquivar</button></div>}</article>)}</div>}</section>}
+
             {tab === 'employer' && <section>
               <div className="mb-4 flex flex-wrap items-end justify-between gap-3"><div><h2 className="text-xl font-extrabold text-slate-900">Gestão de recrutamento</h2><p className="text-sm text-slate-500">Publica vagas, cria exames e avalia candidatos.</p></div><button onClick={()=>setShowJobForm(true)} disabled={!organizations.some((o:any)=>o.verification_status==='verified')} className="inline-flex items-center gap-2 rounded-xl bg-[#0A66F0] px-4 py-2.5 text-sm font-bold text-white disabled:cursor-not-allowed disabled:opacity-40"><Plus size={17}/> Publicar vaga</button></div>
               {organizations.length===0?<EmptyState title="Ainda não geres uma organização" body="Cria uma organização na KONECTA e solicita a verificação para poderes publicar vagas."/>:!organizations.some((o:any)=>o.verification_status==='verified')?<EmptyState title="Verificação empresarial necessária" body="Só empresas verificadas podem publicar oportunidades. Conclui a verificação da tua organização para ativar o recrutamento."/>:null}
@@ -388,7 +423,9 @@ export const Employment: React.FC<{ user: any; onOpenAuth: () => void }> = ({ us
         )}
       </div>
 
-      {selectedJob && <Modal title={selectedJob.title} onClose={()=>setSelectedJob(null)}><p className="text-sm font-semibold text-slate-600">{selectedJob.organizations?.name}</p><div className="my-3 flex flex-wrap gap-3 text-xs text-slate-500"><span>{selectedJob.location}</span><span>{selectedJob.work_mode==='remote'?'Remoto':selectedJob.work_mode==='hybrid'?'Híbrido':'Presencial'}</span><span>{selectedJob.positions} vaga(s)</span></div><p className="whitespace-pre-wrap text-sm leading-6 text-slate-700">{selectedJob.description}</p>{selectedJob.requirements?.length>0&&<div className="mt-4"><h4 className="font-bold text-slate-900">Requisitos</h4><ul className="mt-2 list-disc pl-5 text-sm text-slate-600">{selectedJob.requirements.map((r:string,i:number)=><li key={i}>{r}</li>)}</ul></div>}<button onClick={()=>{setApplyJob(selectedJob);setSelectedJob(null);}} className="mt-5 w-full rounded-xl bg-[#0A66F0] py-3 font-bold text-white">Candidatar-me</button></Modal>}
+      {selectedJob && <Modal title={selectedJob.title} onClose={()=>setSelectedJob(null)}><p className="text-sm font-semibold text-slate-600">{selectedJob.organizations?.name}</p><div className="my-3 flex flex-wrap gap-3 text-xs text-slate-500"><span>{selectedJob.location}</span><span>{selectedJob.work_mode==='remote'?'Remoto':selectedJob.work_mode==='hybrid'?'Híbrido':'Presencial'}</span><span>{selectedJob.positions} vaga(s)</span></div><p className="whitespace-pre-wrap text-sm leading-6 text-slate-700">{selectedJob.description}</p>{selectedJob.requirements?.length>0&&<div className="mt-4"><h4 className="font-bold text-slate-900">Requisitos</h4><ul className="mt-2 list-disc pl-5 text-sm text-slate-600">{selectedJob.requirements.map((r:string,i:number)=><li key={i}>{r}</li>)}</ul></div>}<button onClick={()=>{setApplyJob(selectedJob);setSelectedJob(null);}} className="mt-5 w-full rounded-xl bg-[#0A66F0] py-3 font-bold text-white">Candidatar-me</button><button onClick={()=>{setReportJob(selectedJob);setSelectedJob(null);}} className="mt-2 w-full rounded-xl border border-rose-200 py-2.5 text-sm font-bold text-rose-600">Denunciar esta vaga</button></Modal>}
+
+      {reportJob && <Modal title="Denunciar vaga" onClose={()=>setReportJob(null)}><form onSubmit={submitJobReport} className="space-y-3"><p className="text-sm text-slate-500">A denúncia será analisada pela equipa KONECTA. Não partilharemos a tua identidade com a empresa denunciada.</p><Field label="Motivo"><select value={reportReason} onChange={e=>setReportReason(e.target.value)} className="w-full rounded-xl border border-slate-200 p-3 text-sm"><option value="fake_job">Vaga falsa ou empresa inexistente</option><option value="scam">Fraude ou pedido de pagamento</option><option value="misleading">Informação enganosa</option><option value="discrimination">Discriminação</option><option value="other">Outro motivo</option></select></Field><Field label="Detalhes (opcional)"><textarea rows={4} maxLength={3000} value={reportDescription} onChange={e=>setReportDescription(e.target.value)} className="w-full rounded-xl border border-slate-200 p-3 text-sm" placeholder="Explica o que encontraste..."/></Field><button disabled={saving} className="w-full rounded-xl bg-rose-600 py-3 font-bold text-white disabled:opacity-50">Enviar denúncia</button></form></Modal>}
 
       {applyJob && <Modal title="Enviar candidatura" onClose={()=>setApplyJob(null)}><form onSubmit={submitApplication} className="space-y-3"><p className="text-sm text-slate-500">A candidatura para <b>{applyJob.title}</b> será enviada à empresa responsável.</p><label className="block text-xs font-bold text-slate-700">Carta de apresentação<textarea value={coverLetter} onChange={e=>setCoverLetter(e.target.value)} rows={4} maxLength={4000} className="mt-1 w-full rounded-xl border border-slate-200 p-3 text-sm" placeholder="Fala brevemente sobre a tua experiência e motivação."/></label><label className="block text-xs font-bold text-slate-700">Link do teu CV (PDF ou portefólio)<input value={cvUrl} onChange={e=>setCvUrl(e.target.value)} type="url" className="mt-1 w-full rounded-xl border border-slate-200 p-3 text-sm" placeholder="https://..."/></label><label className="block text-xs font-bold text-slate-700">Carregar CV em PDF (máx. 10 MB)<input type="file" accept="application/pdf,.pdf" onChange={e=>setCvFile(e.target.files?.[0] || null)} className="mt-1 w-full rounded-xl border border-slate-200 p-3 text-sm"/></label><label className="block text-xs font-bold text-slate-700">Ou link do CV / portefólio<input value={cvUrl} onChange={e=>setCvUrl(e.target.value)} type="url" className="mt-1 w-full rounded-xl border border-slate-200 p-3 text-sm" placeholder="https://..."/></label><label className="flex items-start gap-2 text-xs text-slate-600"><input type="checkbox" checked={cvConsent} onChange={e=>setCvConsent(e.target.checked)} className="mt-0.5 accent-[#0A66F0]"/><span>Autorizo a partilha dos dados desta candidatura e do CV com a empresa responsável pela vaga.</span></label><button disabled={saving||!cvConsent} className="w-full rounded-xl bg-[#0A66F0] py-3 font-bold text-white disabled:opacity-50">{saving?'A enviar...':'Enviar candidatura'}</button></form></Modal>}
 
