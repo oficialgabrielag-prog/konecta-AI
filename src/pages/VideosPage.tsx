@@ -215,16 +215,153 @@ export default function VideosPage({
   }, [user?.id, supabase]);
 
   useEffect(() => {
-    if (!initialVideoId || videos.length === 0) return;
-    if (handledInitialVideoRef.current === initialVideoId) return;
-    const match = videos.find((v) => v.id === initialVideoId || v.post_id === initialVideoId);
-    if (match) {
-      handledInitialVideoRef.current = initialVideoId;
-      globalPlayback.stopAll();
-      setFullscreenOrientation(isVerticalVideo(match) ? "vertical" : "horizontal");
-      setActiveVideo(match);
-    }
-  }, [initialVideoId, videos]);
+    if (!initialVideoId || loading || handledInitialVideoRef.current === initialVideoId) return;
+
+    let cancelled = false;
+    const openSharedVideo = async () => {
+      const existing = videos.find(
+        (item) => item.id === initialVideoId || item.post_id === initialVideoId
+      );
+      if (existing) {
+        handledInitialVideoRef.current = initialVideoId;
+        globalPlayback.stopAll();
+        setFullscreenOrientation(isVerticalVideo(existing) ? "vertical" : "horizontal");
+        setActiveVideo(existing);
+        return;
+      }
+
+      try {
+        const { data: authData } = await supabase.auth.getUser();
+        const uid = user?.id || authData?.user?.id || currentUserId || null;
+
+        // Resolve the shared ID directly. Shared links must not depend on the
+        // video being present in the first page of the Explore feed.
+        let result = await supabase
+          .from("videos")
+          .select(`
+            id, post_id, author_id, video_url, thumbnail_url, duration_ms,
+            width, height, aspect_ratio, music_track_id, music_volume,
+            original_audio_volume, view_count, created_at,
+            posts!videos_post_id_fkey(
+              id, body, visibility, status, post_reactions(user_id),
+              post_comments(id, status)
+            ),
+            music_tracks!videos_music_track_id_fkey(
+              id, title, artist, audio_url, duration_ms
+            )
+          `)
+          .eq("id", initialVideoId)
+          .maybeSingle();
+
+        if (!result.data && !result.error) {
+          result = await supabase
+            .from("videos")
+            .select(`
+              id, post_id, author_id, video_url, thumbnail_url, duration_ms,
+              width, height, aspect_ratio, music_track_id, music_volume,
+              original_audio_volume, view_count, created_at,
+              posts!videos_post_id_fkey(
+                id, body, visibility, status, post_reactions(user_id),
+                post_comments(id, status)
+              ),
+              music_tracks!videos_music_track_id_fkey(
+                id, title, artist, audio_url, duration_ms
+              )
+            `)
+            .eq("post_id", initialVideoId)
+            .maybeSingle();
+        }
+
+        if (result.error) throw result.error;
+        const row = result.data as any;
+        if (!row || cancelled) return;
+
+        const post = Array.isArray(row.posts) ? row.posts[0] || null : row.posts || null;
+        const rowStatus = String(row.status || "published").toLowerCase();
+        const postStatus = String(post?.status || "published").toLowerCase();
+        if (["removed", "rejected", "blocked"].includes(rowStatus) ||
+            ["removed", "rejected", "blocked"].includes(postStatus)) {
+          throw new Error("Este vídeo já não está disponível.");
+        }
+
+        const authorId = row.author_id;
+        const visibility = post?.visibility || "public";
+        if (visibility === "private" && authorId !== uid) {
+          throw new Error("Este vídeo é privado.");
+        }
+        if ((visibility === "followers" || visibility === "friends") && authorId !== uid) {
+          const { data: follow } = uid
+            ? await supabase.from("follows").select("following_id")
+                .eq("follower_id", uid).eq("following_id", authorId).maybeSingle()
+            : { data: null };
+          if (!follow) throw new Error("Segue o autor para veres este vídeo.");
+        }
+
+        const [{ data: profile }, { data: saved }] = await Promise.all([
+          supabase.from("profiles").select("*").or(`user_id.eq.${authorId},id.eq.${authorId}`).limit(1).maybeSingle(),
+          uid && row.post_id
+            ? supabase.from("saved_posts").select("post_id").eq("user_id", uid).eq("post_id", row.post_id).maybeSingle()
+            : Promise.resolve({ data: null }),
+        ]);
+        if (cancelled) return;
+
+        const track = Array.isArray(row.music_tracks)
+          ? row.music_tracks[0] || null
+          : row.music_tracks || null;
+        const reactions = Array.isArray(post?.post_reactions) ? post.post_reactions : [];
+        const comments = Array.isArray(post?.post_comments)
+          ? post.post_comments.filter((item: any) => item.status !== "removed")
+          : [];
+        const profileName = profile?.display_name || profile?.full_name ||
+          profile?.name || (profile?.username ? `@${profile.username}` : "Utilizador");
+        const video = {
+          ...row,
+          post_id: row.post_id || post?.id || null,
+          post_status: post?.status || "published",
+          user_id: authorId,
+          duration: formatDurationMs(row.duration_ms),
+          caption: post?.body || "",
+          posts: post ? { body: post.body } : null,
+          music_tracks: track,
+          author: {
+            id: authorId,
+            user_id: authorId,
+            full_name: profileName,
+            display_name: profile?.display_name || profileName,
+            username: profile?.username || undefined,
+            avatar_url: profile?.avatar_url || undefined,
+            province: profile?.province || undefined,
+            is_verified: Boolean(profile?.is_verified),
+            badge_type: profile?.badge_type || undefined,
+          },
+          view_count: Number(row.view_count || 0),
+          views_count: Number(row.view_count || 0),
+          likes_count: reactions.length,
+          comments_count: comments.length,
+          shares_count: 0,
+          is_liked: uid ? reactions.some((item: any) => item.user_id === uid) : false,
+          is_saved: Boolean(saved),
+        } as VideoItem;
+
+        handledInitialVideoRef.current = initialVideoId;
+        globalPlayback.stopAll();
+        setFullscreenOrientation(isVerticalVideo(video) ? "vertical" : "horizontal");
+        setActiveVideo(video);
+        setVideos((previous) => previous.some((item) => item.id === video.id)
+          ? previous
+          : [video, ...previous]);
+      } catch (err) {
+        console.error("Erro ao abrir vídeo partilhado:", err);
+        if (!cancelled) showToast(
+          err instanceof Error ? err.message : "Não foi possível abrir este vídeo.",
+          "error"
+        );
+      }
+    };
+
+    void openSharedVideo();
+    return () => { cancelled = true; };
+  }, [initialVideoId, videos, loading, supabase, user?.id, currentUserId, showToast]);
 
   async function loadVideos(manualRefresh = false) {
     if (manualRefresh) setRefreshing(true);
