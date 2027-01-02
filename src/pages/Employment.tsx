@@ -211,7 +211,7 @@ export const Employment: React.FC<{ user: any; onOpenAuth: () => void; isAdmin?:
       const { error } = await employmentService.apply({
         job_id: applyJob.id, candidate_id: user.id, cover_letter: coverLetter.trim(),
         cv_url: storedCvPath, cv_file_name: cvFile?.name || cvName.trim() || null, consent_to_share_cv: true,
-        status: examForJob(applyJob) ? 'exam_pending' : 'sent'
+        status: 'sent'
       });
       if (error) throw error;
       showToast('Candidatura enviada. A empresa será notificada.', 'success');
