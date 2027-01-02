@@ -1030,7 +1030,7 @@ export default function App() {
           currentTab={currentTab}
           setCurrentTab={navigateTab}
           user={user}
-          isAdmin={userRole === 'admin'}
+          isAdmin={userRole === 'admin' || userRole === 'super_admin'}
           onSignOut={handleSignOut}
           unreadCount={unreadCount}
           unreadMessagesCount={unreadMessagesCount}
