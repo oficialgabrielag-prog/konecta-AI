@@ -14,6 +14,8 @@ import {
   AlertCircle,
   Check,
   Building2,
+  BriefcaseBusiness,
+  MapPin,
   Image
 } from 'lucide-react';
 import { d1Client } from '../lib/d1Client';
@@ -32,20 +34,22 @@ interface OrganizationDetailProps {
   user: any;
   onOpenAuth: () => void;
   onBack: () => void;
+  onNavigateTab?: (tab: string) => void;
 }
 
-export const OrganizationDetail: React.FC<OrganizationDetailProps> = ({ slug, user, onOpenAuth, onBack }) => {
+export const OrganizationDetail: React.FC<OrganizationDetailProps> = ({ slug, user, onOpenAuth, onBack, onNavigateTab }) => {
   const { showToast } = useToast();
   const { openShareSheet } = useUI();
   const [org, setOrg] = useState<any | null>(null);
   const [loading, setLoading] = useState(true);
-  const [activeTab, setActiveTab] = useState<'geral' | 'publicacoes' | 'documentos' | 'membros' | 'sobre'>('geral');
+  const [activeTab, setActiveTab] = useState<'geral' | 'publicacoes' | 'documentos' | 'membros' | 'sobre' | 'empregos'>('geral');
   const [isAdminUser, setIsAdminUser] = useState(false);
 
   // Related data
   const [posts, setPosts] = useState<any[]>([]);
   const [documents, setDocuments] = useState<any[]>([]);
   const [members, setMembers] = useState<any[]>([]);
+  const [jobs, setJobs] = useState<any[]>([]);
   const [isFollowing, setIsFollowing] = useState(false);
   const [actionLoading, setActionLoading] = useState(false);
 
@@ -254,15 +258,18 @@ export const OrganizationDetail: React.FC<OrganizationDetailProps> = ({ slug, us
         }
 
         // Fetch sub-resources
-        const [postsRes, docsRes, membersRes] = await Promise.all([
+        const [postsRes, docsRes, membersRes, jobsRes] = await Promise.all([
           d1Client.organizations.getPosts(data.id),
           d1Client.organizations.getDocuments(data.id),
-          d1Client.organizations.getMembers(data.id)
+          d1Client.organizations.getMembers(data.id),
+          supabase.from('employment_jobs').select('id,title,description,location,work_mode,employment_type,positions,salary_min,salary_max,application_deadline,status,created_at').eq('organization_id',data.id).eq('status','published').order('created_at',{ascending:false}).limit(40)
         ]);
 
         setPosts(postsRes.data?.data || postsRes.data || []);
         setDocuments(docsRes.data?.data || docsRes.data || []);
         setMembers(membersRes.data?.data || membersRes.data || []);
+        if (jobsRes.error) console.warn('Aviso ao carregar vagas da organização:',jobsRes.error.message);
+        setJobs(jobsRes.data || []);
       }
     } catch (err) {
       console.warn('Erro ao carregar detalhes da organização:', err);
@@ -380,7 +387,7 @@ export const OrganizationDetail: React.FC<OrganizationDetailProps> = ({ slug, us
   if (loading) {
     return (
       <div className="flex justify-center py-32">
-        <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-konecta-navy"></div>
+        <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-[#0A66F0]"></div>
       </div>
     );
   }
@@ -388,10 +395,10 @@ export const OrganizationDetail: React.FC<OrganizationDetailProps> = ({ slug, us
   if (!org) {
     return (
       <div className="max-w-3xl mx-auto px-6 py-24 text-center space-y-4">
-        <div className="w-16 h-16 rounded-2xl bg-konecta-navy/5 text-konecta-navy flex items-center justify-center mx-auto">
+        <div className="w-16 h-16 rounded-2xl bg-[#0A66F0]/5 text-[#172033] flex items-center justify-center mx-auto">
           <Building2 size={30} />
         </div>
-        <h2 className="text-2xl font-bold text-konecta-navy">Organização indisponível</h2>
+        <h2 className="text-2xl font-bold text-[#172033]">Organização indisponível</h2>
         <p className="text-xs text-gray-500">Esta página institucional pode ter sido removida ou o endereço mudou.</p>
         <button type="button" onClick={onBack} className="btn-primary py-2.5 px-6 text-xs">
           Voltar às Organizações
@@ -410,31 +417,31 @@ export const OrganizationDetail: React.FC<OrganizationDetailProps> = ({ slug, us
     <div className="max-w-[1840px] mx-auto px-4 sm:px-6 lg:px-8 py-8 lg:py-12 space-y-8">
 
       {/* Back button */}
-      <button type="button" onClick={onBack} className="flex items-center gap-2 text-xs font-bold text-gray-500 hover:text-konecta-navy min-h-[40px]">
+      <button type="button" onClick={onBack} className="flex items-center gap-2 text-xs font-bold text-gray-500 hover:text-[#172033] min-h-[40px]">
         <ArrowLeft size={16} />
         <span>Voltar</span>
       </button>
 
       {/* Cover & Header */}
       <div className="bg-white rounded-[32px] overflow-hidden border border-gray-100 shadow-sm">
-        <div className="h-48 sm:h-72 bg-gradient-to-br from-konecta-navy/20 to-konecta-gold/20 relative">
+        <div className="h-48 sm:h-72 bg-gradient-to-br from-blue-100 to-blue-50 relative">
           {org.cover_url && <img src={org.cover_url} alt="" referrerPolicy="no-referrer" className="w-full h-full object-cover" />}
         </div>
 
         <div className="px-6 sm:px-10 pb-8 pt-0 relative flex flex-col md:flex-row md:items-end justify-between gap-6">
           <div className="flex flex-col sm:flex-row sm:items-end gap-6 -mt-16 sm:-mt-20">
-            <div className="w-28 h-28 sm:w-32 sm:h-32 rounded-3xl border-4 border-white bg-konecta-navy text-white text-3xl font-black flex items-center justify-center overflow-hidden shadow-lg">
+            <div className="w-28 h-28 sm:w-32 sm:h-32 rounded-3xl border-4 border-white bg-[#0A66F0] text-white text-3xl font-black flex items-center justify-center overflow-hidden shadow-lg">
               {org.logo_url ? <img src={org.logo_url} alt="" referrerPolicy="no-referrer" className="w-full h-full object-cover" /> : org.name.charAt(0)}
             </div>
             <div>
               <div className="flex items-center gap-2 flex-wrap mb-1">
-                <span className="bg-konecta-navy text-white text-[10px] font-black uppercase px-3 py-1 rounded-full">
+                <span className="bg-[#0A66F0] text-white text-[10px] font-black uppercase px-3 py-1 rounded-full">
                   {org.category}
                 </span>
                 <OrgBadge organization={org} size="sm" showLabel={true} />
               </div>
               <div className="flex items-center gap-2 flex-wrap">
-                <h1 className="text-2xl sm:text-3xl font-black text-konecta-navy">{org.name}</h1>
+                <h1 className="text-2xl sm:text-3xl font-black text-[#172033]">{org.name}</h1>
               </div>
               <p className="text-xs text-gray-500 mt-1">{org.province}{org.municipality ? `, ${org.municipality}` : ''}</p>
             </div>
@@ -481,6 +488,7 @@ export const OrganizationDetail: React.FC<OrganizationDetailProps> = ({ slug, us
       <div className="flex items-center gap-2 overflow-x-auto pb-2 border-b border-gray-200 hide-scrollbar">
         {[
           { key: 'geral', label: 'Visão Geral', Icon: LayoutDashboard },
+          { key: 'empregos', label: `Empregos (${jobs.length})`, Icon: BriefcaseBusiness },
           { key: 'publicacoes', label: `Publicações (${posts.length})`, Icon: Newspaper },
           { key: 'documentos', label: `Documentos (${documents.length})`, Icon: FolderOpen },
           { key: 'membros', label: `Membros (${members.length})`, Icon: Users },
@@ -493,7 +501,7 @@ export const OrganizationDetail: React.FC<OrganizationDetailProps> = ({ slug, us
               type="button"
               onClick={() => setActiveTab(tabItem.key as any)}
               className={`min-h-[42px] flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-bold transition-all whitespace-nowrap ${
-                activeTab === tabItem.key ? 'bg-konecta-navy text-white shadow-sm' : 'bg-white text-gray-600 hover:bg-gray-100 border border-gray-200'
+                activeTab === tabItem.key ? 'bg-[#0A66F0] text-white shadow-sm' : 'bg-white text-gray-600 hover:bg-gray-100 border border-gray-200'
               }`}
             >
               <TabIcon size={16} />
@@ -512,7 +520,7 @@ export const OrganizationDetail: React.FC<OrganizationDetailProps> = ({ slug, us
           {activeTab === 'geral' && (
             <div className="space-y-6">
               <div className="bg-white rounded-3xl p-6 sm:p-8 border border-gray-100 shadow-sm space-y-4">
-                <h3 className="text-sm font-bold text-konecta-navy uppercase tracking-wider">Missão & Propósito</h3>
+                <h3 className="text-sm font-bold text-[#172033] uppercase tracking-wider">Missão & Propósito</h3>
                 <p className="text-sm text-gray-600 leading-relaxed">
                   {org.mission || org.description || 'Nenhuma descrição informada.'}
                 </p>
@@ -520,7 +528,7 @@ export const OrganizationDetail: React.FC<OrganizationDetailProps> = ({ slug, us
 
               <div className="bg-white rounded-3xl p-6 sm:p-8 border border-gray-100 shadow-sm space-y-4">
                 <div className="flex items-center justify-between">
-                  <h3 className="text-sm font-bold text-konecta-navy uppercase tracking-wider">Últimas Publicações</h3>
+                  <h3 className="text-sm font-bold text-[#172033] uppercase tracking-wider">Últimas Publicações</h3>
                   {isOwner && (
                     <button onClick={() => setShowPostModal(true)} className="btn-primary py-1.5 px-4 text-xs">
                       + Publicar
@@ -553,7 +561,7 @@ export const OrganizationDetail: React.FC<OrganizationDetailProps> = ({ slug, us
                                 </button>
                               )}
                             </div>
-                            {p.title && <h4 className="font-bold text-konecta-navy text-sm">{p.title}</h4>}
+                            {p.title && <h4 className="font-bold text-[#172033] text-sm">{p.title}</h4>}
                           </div>
                           <ContentMenu
                             targetType="organization_post"
@@ -593,10 +601,28 @@ export const OrganizationDetail: React.FC<OrganizationDetailProps> = ({ slug, us
             </div>
           )}
 
+          {activeTab === 'empregos' && (
+            <div className="space-y-5">
+              <div className="rounded-3xl bg-[#0A66F0] p-6 text-white sm:p-8">
+                <div className="flex items-center gap-2 text-xs font-black uppercase tracking-widest text-blue-100"><BriefcaseBusiness size={16}/> Recrutamento</div>
+                <h3 className="mt-3 text-2xl font-black">Constrói a tua carreira com {org.name}.</h3>
+                <p className="mt-2 max-w-xl text-sm leading-6 text-blue-50">Consulta as oportunidades publicadas por esta organização e acompanha cada etapa da candidatura na KONECTA.</p>
+                <div className="mt-5 flex flex-wrap items-center gap-3"><span className="rounded-full bg-white/15 px-4 py-2 text-xs font-bold">{jobs.length} vaga(s) aberta(s)</span><button type="button" onClick={()=>onNavigateTab?.('employment')} className="min-h-10 rounded-xl bg-white px-4 py-2 text-xs font-black text-[#0A66F0] hover:bg-blue-50">Explorar todos os empregos</button></div>
+              </div>
+              {jobs.length>0?<div className="space-y-3">{jobs.map((job:any)=><article key={job.id} className="rounded-2xl border border-slate-200 bg-white p-5 transition hover:border-blue-200">
+                <h4 className="text-base font-black text-slate-900">{job.title}</h4>
+                <div className="mt-2 flex flex-wrap gap-3 text-xs font-semibold text-slate-500"><span className="inline-flex items-center gap-1"><MapPin size={13}/>{job.location||'Angola'}</span><span>{job.work_mode==='remote'?'Remoto':job.work_mode==='hybrid'?'Híbrido':'Presencial'}</span><span>{job.employment_type==='internship'?'Estágio':job.employment_type==='part_time'?'Tempo parcial':job.employment_type==='contract'?'Contrato':'Tempo inteiro'}</span></div>
+                <p className="mt-3 line-clamp-3 text-sm leading-6 text-slate-600">{job.description}</p>
+                <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-3"><span className="text-xs font-bold text-slate-500">{job.positions||1} posição(ões){job.application_deadline?' · Prazo: '+new Date(job.application_deadline).toLocaleDateString('pt-AO'):''}</span><button type="button" onClick={()=>onNavigateTab?.('employment')} className="min-h-10 rounded-xl bg-[#0A66F0] px-4 py-2 text-xs font-black text-white">Ver vaga e candidatar-me</button></div>
+              </article>)}</div>:<div className="rounded-2xl border border-dashed border-slate-300 bg-white p-10 text-center"><BriefcaseBusiness className="mx-auto text-slate-300" size={34}/><p className="mt-3 font-black text-slate-800">Ainda não existem vagas publicadas</p><p className="mt-1 text-sm text-slate-500">Quando esta organização abrir recrutamento, as oportunidades aparecerão aqui.</p></div>}
+              {isOwner&&<div className="rounded-2xl border border-blue-100 bg-blue-50 p-5"><p className="font-black text-slate-900">A tua organização está a recrutar?</p><p className="mt-1 text-sm text-slate-600">Abre o painel empresarial para criar vagas, configurar exames e acompanhar candidatos.</p><button type="button" onClick={()=>onNavigateTab?.('employment')} className="mt-4 min-h-11 rounded-xl bg-[#0A66F0] px-5 py-3 text-xs font-black text-white">Abrir painel empresarial</button></div>}
+            </div>
+          )}
+
           {activeTab === 'publicacoes' && (
             <div className="bg-white rounded-3xl p-6 sm:p-8 border border-gray-100 shadow-sm space-y-6">
               <div className="flex items-center justify-between">
-                <h3 className="text-base font-bold text-konecta-navy">Publicações & Comunicados</h3>
+                <h3 className="text-base font-bold text-[#172033]">Publicações & Comunicados</h3>
                 {isOwner && (
                   <button onClick={() => setShowPostModal(true)} className="btn-primary py-2 px-5 text-xs">
                     + Nova Publicação
@@ -629,7 +655,7 @@ export const OrganizationDetail: React.FC<OrganizationDetailProps> = ({ slug, us
                               </button>
                             )}
                           </div>
-                          {p.title && <h4 className="font-bold text-konecta-navy text-base">{p.title}</h4>}
+                          {p.title && <h4 className="font-bold text-[#172033] text-base">{p.title}</h4>}
                         </div>
                         <ContentMenu
                           targetType="organization_post"
@@ -672,7 +698,7 @@ export const OrganizationDetail: React.FC<OrganizationDetailProps> = ({ slug, us
           {activeTab === 'documentos' && (
             <div className="bg-white rounded-3xl p-6 sm:p-8 border border-gray-100 shadow-sm space-y-6">
               <div className="flex items-center justify-between">
-                <h3 className="text-base font-bold text-konecta-navy">Biblioteca de Documentos Institucionais</h3>
+                <h3 className="text-base font-bold text-[#172033]">Biblioteca de Documentos Institucionais</h3>
                 {isOwner && (
                   <button onClick={() => setShowDocModal(true)} className="btn-primary py-2 px-5 text-xs">
                     + Carregar Documento
@@ -687,9 +713,9 @@ export const OrganizationDetail: React.FC<OrganizationDetailProps> = ({ slug, us
                   {documents.map(doc => (
                     <div key={doc.id} className="p-4 rounded-2xl bg-gray-50 border border-gray-200 flex items-center justify-between">
                       <div className="flex items-center gap-3">
-                        <FileText size={26} className="text-konecta-gold shrink-0" />
+                        <FileText size={26} className="text-[#0A66F0] shrink-0" />
                         <div>
-                          <h4 className="text-xs font-bold text-konecta-navy">{doc.title}</h4>
+                          <h4 className="text-xs font-bold text-[#172033]">{doc.title}</h4>
                           <span className="text-[10px] text-gray-400 uppercase">{doc.category || 'Geral'}</span>
                         </div>
                       </div>
@@ -705,17 +731,17 @@ export const OrganizationDetail: React.FC<OrganizationDetailProps> = ({ slug, us
 
           {activeTab === 'membros' && (
             <div className="bg-white rounded-3xl p-6 sm:p-8 border border-gray-100 shadow-sm space-y-6">
-              <h3 className="text-base font-bold text-konecta-navy">Membros & Equipa Diretiva</h3>
+              <h3 className="text-base font-bold text-[#172033]">Membros & Equipa Diretiva</h3>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 {members.map(m => (
                   <div key={m.user_id} className="p-4 rounded-2xl bg-gray-50 border border-gray-200 flex items-center justify-between">
                     <div className="flex items-center gap-3">
-                      <div className="w-10 h-10 rounded-full bg-konecta-navy text-white text-xs font-bold flex items-center justify-center overflow-hidden">
+                      <div className="w-10 h-10 rounded-full bg-[#0A66F0] text-white text-xs font-bold flex items-center justify-center overflow-hidden">
                         {m.profiles?.avatar_url ? <img src={m.profiles.avatar_url} alt="" referrerPolicy="no-referrer" className="w-full h-full object-cover" /> : (m.profiles?.full_name || 'U').charAt(0)}
                       </div>
                       <div>
-                        <h4 className="text-xs font-bold text-konecta-navy">{m.profiles?.full_name || 'Membro'}</h4>
-                        <span className="text-[10px] text-konecta-gold uppercase font-bold">{m.role}</span>
+                        <h4 className="text-xs font-bold text-[#172033]">{m.profiles?.full_name || 'Membro'}</h4>
+                        <span className="text-[10px] text-[#0A66F0] uppercase font-bold">{m.role}</span>
                       </div>
                     </div>
                   </div>
@@ -726,9 +752,9 @@ export const OrganizationDetail: React.FC<OrganizationDetailProps> = ({ slug, us
 
           {activeTab === 'sobre' && (
             <div className="bg-white rounded-3xl p-6 sm:p-8 border border-gray-100 shadow-sm space-y-6">
-              <h3 className="text-base font-bold text-konecta-navy">Informações & Contactos Institucionais</h3>
+              <h3 className="text-base font-bold text-[#172033]">Informações & Contactos Institucionais</h3>
               <div className="space-y-4 text-xs">
-                {org.website && <p><strong>Website:</strong> <a href={org.website} target="_blank" rel="noreferrer" className="text-konecta-gold underline">{org.website}</a></p>}
+                {org.website && <p><strong>Website:</strong> <a href={org.website} target="_blank" rel="noreferrer" className="text-[#0A66F0] underline">{org.website}</a></p>}
                 {org.email && <p><strong>Email:</strong> {org.email}</p>}
                 {org.phone && <p><strong>Telefone:</strong> {org.phone}</p>}
                 {org.address && <p><strong>Endereço:</strong> {org.address}</p>}
@@ -742,14 +768,14 @@ export const OrganizationDetail: React.FC<OrganizationDetailProps> = ({ slug, us
         {/* Sidebar Column */}
         <div className="space-y-6">
           <div className="bg-white rounded-3xl p-6 border border-gray-100 shadow-sm space-y-4">
-            <h3 className="text-xs font-bold text-konecta-navy uppercase tracking-wider">Estatísticas</h3>
+            <h3 className="text-xs font-bold text-[#172033] uppercase tracking-wider">Estatísticas</h3>
             <div className="grid grid-cols-2 gap-4 text-center">
               <div className="bg-gray-50 p-4 rounded-2xl">
-                <span className="text-xl font-black text-konecta-navy block">{org.followers_count || 0}</span>
+                <span className="text-xl font-black text-[#172033] block">{org.followers_count || 0}</span>
                 <span className="text-[10px] text-gray-500 uppercase font-bold">Seguidores</span>
               </div>
               <div className="bg-gray-50 p-4 rounded-2xl">
-                <span className="text-xl font-black text-konecta-navy block">{members.length}</span>
+                <span className="text-xl font-black text-[#172033] block">{members.length}</span>
                 <span className="text-[10px] text-gray-500 uppercase font-bold">Membros</span>
               </div>
             </div>
@@ -761,9 +787,9 @@ export const OrganizationDetail: React.FC<OrganizationDetailProps> = ({ slug, us
       {/* New Post Modal */}
       <AnimatePresence>
         {showPostModal && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-konecta-navy/60 backdrop-blur-sm">
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#0A66F0]/60 backdrop-blur-sm">
             <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.95 }} className="bg-white rounded-3xl p-6 sm:p-8 max-w-lg w-full space-y-4">
-              <h3 className="text-lg font-bold text-konecta-navy">Publicar Comunicado ou Mensagem</h3>
+              <h3 className="text-lg font-bold text-[#172033]">Publicar Comunicado ou Mensagem</h3>
               <form onSubmit={handleCreatePost} className="space-y-4">
                 <input
                   type="text"
@@ -840,9 +866,9 @@ export const OrganizationDetail: React.FC<OrganizationDetailProps> = ({ slug, us
       {/* Upload Document Modal */}
       <AnimatePresence>
         {showDocModal && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-konecta-navy/60 backdrop-blur-sm">
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#0A66F0]/60 backdrop-blur-sm">
             <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.95 }} className="bg-white rounded-3xl p-6 sm:p-8 max-w-lg w-full space-y-4">
-              <h3 className="text-lg font-bold text-konecta-navy">Carregar Documento Institucional</h3>
+              <h3 className="text-lg font-bold text-[#172033]">Carregar Documento Institucional</h3>
               <form onSubmit={handleUploadDoc} className="space-y-4">
                 <input
                   type="text"
@@ -951,9 +977,9 @@ export const OrganizationDetail: React.FC<OrganizationDetailProps> = ({ slug, us
       {/* Verification Modal */}
       <AnimatePresence>
         {showVerifyModal && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-konecta-navy/60 backdrop-blur-sm">
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#0A66F0]/60 backdrop-blur-sm">
             <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.95 }} className="bg-white rounded-3xl p-6 sm:p-8 max-w-lg w-full space-y-4">
-              <h3 className="text-lg font-bold text-konecta-navy">Solicitar Verificação Institucional</h3>
+              <h3 className="text-lg font-bold text-[#172033]">Solicitar Verificação Institucional</h3>
               <p className="text-xs text-gray-500">Forneça detalhes legais, NIF ou link oficial que comprove a legitimidade da organização.</p>
               <form onSubmit={handleRequestVerification} className="space-y-4">
                 <textarea
@@ -977,7 +1003,7 @@ export const OrganizationDetail: React.FC<OrganizationDetailProps> = ({ slug, us
       {/* Edit Organization Modal */}
       <AnimatePresence>
         {showEditModal && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-konecta-navy/60 backdrop-blur-sm overflow-y-auto">
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#0A66F0]/60 backdrop-blur-sm overflow-y-auto">
             <motion.div
               initial={{ opacity: 0, scale: 0.95 }}
               animate={{ opacity: 1, scale: 1 }}
@@ -985,8 +1011,8 @@ export const OrganizationDetail: React.FC<OrganizationDetailProps> = ({ slug, us
               className="bg-white rounded-[32px] max-w-2xl w-full max-h-[90vh] overflow-y-auto shadow-2xl p-6 sm:p-8 space-y-6"
             >
               <div className="flex items-center justify-between border-b border-gray-100 pb-4">
-                <h3 className="text-xl font-bold text-konecta-navy">Editar Informações da Organização</h3>
-                <button type="button" onClick={() => setShowEditModal(false)} aria-label="Fechar" className="w-9 h-9 rounded-full flex items-center justify-center text-gray-400 hover:text-konecta-navy hover:bg-gray-100">
+                <h3 className="text-xl font-bold text-[#172033]">Editar Informações da Organização</h3>
+                <button type="button" onClick={() => setShowEditModal(false)} aria-label="Fechar" className="w-9 h-9 rounded-full flex items-center justify-center text-gray-400 hover:text-[#172033] hover:bg-gray-100">
                   <X size={20} />
                 </button>
               </div>
@@ -994,7 +1020,7 @@ export const OrganizationDetail: React.FC<OrganizationDetailProps> = ({ slug, us
               <form onSubmit={handleSaveEdit} className="space-y-4">
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-xs font-bold text-konecta-navy uppercase tracking-wider mb-1">Nome da Organização</label>
+                    <label className="block text-xs font-bold text-[#172033] uppercase tracking-wider mb-1">Nome da Organização</label>
                     <input
                       type="text"
                       required
@@ -1005,7 +1031,7 @@ export const OrganizationDetail: React.FC<OrganizationDetailProps> = ({ slug, us
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-bold text-konecta-navy uppercase tracking-wider mb-1">Categoria</label>
+                    <label className="block text-xs font-bold text-[#172033] uppercase tracking-wider mb-1">Categoria</label>
                     <select
                       value={editCategory}
                       onChange={(e) => setEditCategory(e.target.value)}
@@ -1017,7 +1043,7 @@ export const OrganizationDetail: React.FC<OrganizationDetailProps> = ({ slug, us
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-konecta-navy uppercase tracking-wider mb-1">Descrição</label>
+                  <label className="block text-xs font-bold text-[#172033] uppercase tracking-wider mb-1">Descrição</label>
                   <textarea
                     rows={3}
                     value={editDescription}
@@ -1028,7 +1054,7 @@ export const OrganizationDetail: React.FC<OrganizationDetailProps> = ({ slug, us
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-konecta-navy uppercase tracking-wider mb-1">Missão</label>
+                  <label className="block text-xs font-bold text-[#172033] uppercase tracking-wider mb-1">Missão</label>
                   <input
                     type="text"
                     value={editMission}
@@ -1040,7 +1066,7 @@ export const OrganizationDetail: React.FC<OrganizationDetailProps> = ({ slug, us
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-xs font-bold text-konecta-navy uppercase tracking-wider mb-1">Província</label>
+                    <label className="block text-xs font-bold text-[#172033] uppercase tracking-wider mb-1">Província</label>
                     <select
                       value={editProvince}
                       onChange={(e) => setEditProvince(e.target.value)}
@@ -1050,7 +1076,7 @@ export const OrganizationDetail: React.FC<OrganizationDetailProps> = ({ slug, us
                     </select>
                   </div>
                   <div>
-                    <label className="block text-xs font-bold text-konecta-navy uppercase tracking-wider mb-1">Município</label>
+                    <label className="block text-xs font-bold text-[#172033] uppercase tracking-wider mb-1">Município</label>
                     <input
                       type="text"
                       value={editMunicipality}
@@ -1063,7 +1089,7 @@ export const OrganizationDetail: React.FC<OrganizationDetailProps> = ({ slug, us
 
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                   <div>
-                    <label className="block text-xs font-bold text-konecta-navy uppercase tracking-wider mb-1">Website</label>
+                    <label className="block text-xs font-bold text-[#172033] uppercase tracking-wider mb-1">Website</label>
                     <input
                       type="text"
                       value={editWebsite}
@@ -1073,7 +1099,7 @@ export const OrganizationDetail: React.FC<OrganizationDetailProps> = ({ slug, us
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-bold text-konecta-navy uppercase tracking-wider mb-1">Email</label>
+                    <label className="block text-xs font-bold text-[#172033] uppercase tracking-wider mb-1">Email</label>
                     <input
                       type="email"
                       value={editEmail}
@@ -1083,7 +1109,7 @@ export const OrganizationDetail: React.FC<OrganizationDetailProps> = ({ slug, us
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-bold text-konecta-navy uppercase tracking-wider mb-1">Telefone</label>
+                    <label className="block text-xs font-bold text-[#172033] uppercase tracking-wider mb-1">Telefone</label>
                     <input
                       type="text"
                       value={editPhone}
@@ -1096,25 +1122,25 @@ export const OrganizationDetail: React.FC<OrganizationDetailProps> = ({ slug, us
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
                   <div>
-                    <label className="block text-xs font-bold text-konecta-navy uppercase tracking-wider mb-1">Logótipo</label>
+                    <label className="block text-xs font-bold text-[#172033] uppercase tracking-wider mb-1">Logótipo</label>
                     <input
                       type="file"
                       accept="image/*"
                       onChange={handleEditLogoUpload}
-                      className="text-xs text-gray-500 file:mr-2 file:py-1.5 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-konecta-navy file:text-white"
+                      className="text-xs text-gray-500 file:mr-2 file:py-1.5 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-[#0A66F0] file:text-white"
                     />
-                    {uploadingEditLogo && <span className="text-[10px] text-konecta-gold block mt-1">A carregar logótipo...</span>}
+                    {uploadingEditLogo && <span className="text-[10px] text-[#0A66F0] block mt-1">A carregar logótipo...</span>}
                     {editLogoUrl && <img src={editLogoUrl} alt="" className="w-12 h-12 rounded-xl object-cover mt-2 border" />}
                   </div>
                   <div>
-                    <label className="block text-xs font-bold text-konecta-navy uppercase tracking-wider mb-1">Imagem de Capa</label>
+                    <label className="block text-xs font-bold text-[#172033] uppercase tracking-wider mb-1">Imagem de Capa</label>
                     <input
                       type="file"
                       accept="image/*"
                       onChange={handleEditCoverUpload}
-                      className="text-xs text-gray-500 file:mr-2 file:py-1.5 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-konecta-navy file:text-white"
+                      className="text-xs text-gray-500 file:mr-2 file:py-1.5 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-[#0A66F0] file:text-white"
                     />
-                    {uploadingEditCover && <span className="text-[10px] text-konecta-gold block mt-1">A carregar capa...</span>}
+                    {uploadingEditCover && <span className="text-[10px] text-[#0A66F0] block mt-1">A carregar capa...</span>}
                     {editCoverUrl && <img src={editCoverUrl} alt="" className="w-24 h-12 rounded-xl object-cover mt-2 border" />}
                   </div>
                 </div>
@@ -1130,7 +1156,7 @@ export const OrganizationDetail: React.FC<OrganizationDetailProps> = ({ slug, us
                   <button
                     type="button"
                     onClick={() => setShowEditModal(false)}
-                    className="px-5 py-2.5 text-xs font-bold text-gray-500 hover:text-konecta-navy"
+                    className="px-5 py-2.5 text-xs font-bold text-gray-500 hover:text-[#172033]"
                   >
                     Cancelar
                   </button>
