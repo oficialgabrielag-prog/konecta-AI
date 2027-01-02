@@ -278,9 +278,10 @@ export default function VideosPage({
 
         const post = Array.isArray(row.posts) ? row.posts[0] || null : row.posts || null;
         const rowStatus = String(row.status || "published").toLowerCase();
-        const postStatus = String(post?.status || "published").toLowerCase();
-        if (["removed", "rejected", "blocked"].includes(rowStatus) ||
-            ["removed", "rejected", "blocked"].includes(postStatus)) {
+        // A partilha aponta para o registo de vídeo. Um estado "removed" no
+        // post associado não deve invalidar um vídeo que continua publicado.
+        // O estado do próprio vídeo é a fonte de verdade para a reprodução.
+        if (["removed", "rejected", "blocked"].includes(rowStatus)) {
           throw new Error("Este vídeo já não está disponível.");
         }
 
