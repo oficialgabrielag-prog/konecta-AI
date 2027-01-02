@@ -917,7 +917,7 @@ export default function App() {
         navigateTab('messages');
       } else if (targetType === 'agent_cycle' || targetType === 'learning_run' || targetType === 'moderation_action' || targetType === 'admin_message') {
         navigateTab('admin');
-      } else if (targetType === 'employment_application' || targetType === 'employment_status' || targetType === 'employment_exam_submitted') {
+      } else if (targetType === 'employment_application' || targetType === 'employment_status' || targetType === 'employment_exam_submitted' || targetType === 'employment_job_report') {
         navigateTab('employment');
       } else if (targetType === 'event' || targetType === 'events') {
         navigateTab('events');
@@ -1302,7 +1302,7 @@ export default function App() {
             ))}
 
             {currentTab === 'employment' && (
-              <Employment user={user} onOpenAuth={() => navigateTab('login')} />
+              <Employment user={user} isAdmin={userRole === 'admin'} onOpenAuth={() => navigateTab('login')} />
             )}
 
             {currentTab === 'events' && (
