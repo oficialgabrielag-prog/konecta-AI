@@ -22,7 +22,7 @@ export const employmentService = {
     return supabase.from('employment_jobs').insert(payload).select('*').single();
   },
   async createExam(jobId: string, userId: string, exam: Record<string, any>, questions: Record<string, any>[]) {
-    const created = await supabase.from('employment_exams').insert({ job_id: jobId, created_by: userId, ...exam }).select('id').single();
+    const created = await supabase.from('employment_exams').insert({ job_id: jobId, created_by: userId, ...exam, status: 'draft' }).select('id').single();
     if (created.error || !created.data) return { data: null, error: created.error };
     const inserted = await supabase.from('employment_questions').insert(
       questions.map((q, index) => ({ ...q, exam_id: created.data.id, position: index }))
@@ -31,7 +31,14 @@ export const employmentService = {
       await supabase.from('employment_exams').delete().eq('id', created.data.id);
       return { data: null, error: inserted.error };
     }
-    return { data: created.data, error: null };
+    const published = await supabase.from('employment_exams')
+      .update({ status: 'published', updated_at: new Date().toISOString() })
+      .eq('id', created.data.id).select('id').single();
+    if (published.error) {
+      await supabase.from('employment_exams').delete().eq('id', created.data.id);
+      return { data: null, error: published.error };
+    }
+    return { data: published.data, error: null };
   },
   async apply(payload: Record<string, any>) {
     return supabase.from('employment_applications').insert(payload).select('*').single();
