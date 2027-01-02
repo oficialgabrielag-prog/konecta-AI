@@ -45,6 +45,7 @@ export const Employment: React.FC<{ user: any; onOpenAuth: () => void; isAdmin?:
   const [saving, setSaving] = useState(false);
   const [search, setSearch] = useState('');
   const [locationFilter, setLocationFilter] = useState('');
+  const [workModeFilter, setWorkModeFilter] = useState<'all'|'onsite'|'hybrid'|'remote'>('all');
   const [selectedJob, setSelectedJob] = useState<Job | null>(null);
   const [applyJob, setApplyJob] = useState<Job | null>(null);
   const [coverLetter, setCoverLetter] = useState('');
@@ -147,8 +148,8 @@ export const Employment: React.FC<{ user: any; onOpenAuth: () => void; isAdmin?:
     const term = search.trim().toLowerCase();
     const matchesText = !term || [job.title, job.description, job.category, job.organizations?.name].join(' ').toLowerCase().includes(term);
     const matchesLocation = !locationFilter.trim() || String(job.location || '').toLowerCase().includes(locationFilter.trim().toLowerCase());
-    return matchesText && matchesLocation;
-  }), [jobs, search, locationFilter]);
+    return matchesText && matchesLocation && (workModeFilter === 'all' || job.work_mode === workModeFilter);
+  }), [jobs, search, locationFilter, workModeFilter]);
 
   const createJob = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -380,11 +381,11 @@ export const Employment: React.FC<{ user: any; onOpenAuth: () => void; isAdmin?:
   return (
     <div className="min-h-screen bg-[#F5F8FC] pb-24">
       <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6 lg:py-10">
-        <header className="mb-6 overflow-hidden rounded-3xl bg-gradient-to-r from-[#075CE5] to-[#2B8CFF] p-5 text-white shadow-sm sm:p-8">
-          <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-[.18em] text-blue-100"><BriefcaseBusiness size={16}/> KONECTA Empregos</div>
-          <div className="mt-3 grid gap-4 sm:grid-cols-[1fr_auto] sm:items-end">
-            <div><h1 className="text-2xl font-extrabold leading-tight sm:text-4xl">Talento certo. Oportunidade real.</h1><p className="mt-2 max-w-2xl text-sm text-blue-50 sm:text-base">Descobre vagas, candidata-te e realiza testes online. As empresas acompanham cada candidatura num só lugar.</p></div>
-            <div className="flex items-center gap-2 text-xs font-semibold text-white/90"><BadgeCheck size={17}/> Empresas verificadas</div>
+        <header className="relative mb-7 overflow-hidden rounded-[28px] bg-[#0A66F0] p-5 text-white shadow-sm sm:p-8">
+          <div className="pointer-events-none absolute -right-10 -top-16 h-56 w-56 rounded-full border-[30px] border-white/10"/>
+          <div className="relative flex flex-col justify-between gap-6 lg:flex-row lg:items-end">
+            <div className="max-w-2xl"><div className="flex items-center gap-2 text-xs font-black uppercase tracking-[.18em] text-blue-100"><BriefcaseBusiness size={16}/> KONECTA · Carreiras</div><h1 className="mt-3 text-3xl font-black leading-tight tracking-tight sm:text-4xl">O próximo passo da tua carreira começa aqui.</h1><p className="mt-3 max-w-xl text-sm leading-6 text-blue-50 sm:text-base">Descobre oportunidades em organizações angolanas, candidata-te com o teu CV e acompanha cada etapa do recrutamento.</p><div className="mt-5 flex flex-wrap items-center gap-3"><span className="inline-flex items-center gap-2 rounded-full bg-white/15 px-4 py-2 text-xs font-bold"><BadgeCheck size={15}/> Empresas verificadas</span><button type="button" onClick={()=>setTab('employer')} className="min-h-10 rounded-xl bg-white px-4 py-2 text-xs font-black text-[#0A66F0] hover:bg-blue-50">Área empresarial</button></div></div>
+            <div className="grid grid-cols-3 gap-2 sm:gap-3"><div className="rounded-2xl bg-white/12 px-3 py-3 sm:px-4"><div className="text-xl font-black sm:text-2xl">{jobs.length}</div><div className="text-[10px] text-blue-100 sm:text-xs">Vagas abertas</div></div><div className="rounded-2xl bg-white/12 px-3 py-3 sm:px-4"><div className="text-xl font-black sm:text-2xl">{organizations.length}</div><div className="text-[10px] text-blue-100 sm:text-xs">Organizações</div></div><div className="rounded-2xl bg-white/12 px-3 py-3 sm:px-4"><div className="text-xl font-black sm:text-2xl">{myApps.length}</div><div className="text-[10px] text-blue-100 sm:text-xs">Candidaturas</div></div></div>
           </div>
         </header>
 
@@ -406,6 +407,7 @@ export const Employment: React.FC<{ user: any; onOpenAuth: () => void; isAdmin?:
                 <div className="relative"><Search className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" size={18}/><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Pesquisar profissão, empresa ou competência..." className="w-full rounded-xl border border-slate-200 bg-white py-3 pl-10 pr-4 text-sm outline-none focus:border-[#0A66F0]"/></div>
                 <div className="relative"><MapPin className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" size={17}/><input value={locationFilter} onChange={e=>setLocationFilter(e.target.value)} placeholder="Província ou município" className="w-full rounded-xl border border-slate-200 bg-white py-3 pl-10 pr-4 text-sm outline-none focus:border-[#0A66F0]"/></div>
               </div>
+              <div className="mb-4 flex flex-wrap gap-2">{([['all','Todas'],['onsite','Presencial'],['hybrid','Híbrido'],['remote','Remoto']] as const).map(([id,label])=><button key={id} type="button" onClick={()=>setWorkModeFilter(id)} className={`min-h-10 rounded-full px-4 text-xs font-extrabold transition ${workModeFilter===id?'bg-blue-50 text-[#0A66F0] ring-1 ring-blue-200':'bg-white text-slate-600 border border-slate-200 hover:border-blue-200'}`}>{label}</button>)}</div>
               <div className="mb-3 flex items-center justify-between"><p className="text-sm font-bold text-slate-700">{filteredJobs.length} oportunidades disponíveis</p><span className="text-xs text-slate-400">Angola · AOA</span></div>
               {filteredJobs.length===0 ? <EmptyState title="Ainda não há vagas disponíveis" body="As novas oportunidades publicadas por empresas verificadas vão aparecer aqui."/> : <div className="grid gap-3 lg:grid-cols-2">{filteredJobs.map(job=><article key={job.id} className="rounded-2xl border border-slate-200 bg-white p-4 shadow-[0_1px_2px_rgba(15,23,42,.03)] transition hover:border-blue-200 hover:shadow-sm sm:p-5"><div className="flex items-start gap-3"><div className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-blue-50 text-[#0A66F0]">{job.organizations?.logo_url?<img src={job.organizations.logo_url} alt="" className="h-full w-full rounded-2xl object-cover"/>:<Building2 size={23}/>}</div><div className="min-w-0 flex-1"><div className="flex flex-wrap items-center gap-1.5"><h2 className="font-extrabold text-slate-900">{job.title}</h2><BadgeCheck size={15} className="text-[#0A66F0]"/></div><p className="mt-0.5 text-sm text-slate-500">{job.organizations?.name || 'Empresa verificada'}</p></div></div><p className="mt-3 line-clamp-3 text-sm leading-6 text-slate-600">{job.description}</p><div className="mt-4 flex flex-wrap gap-x-4 gap-y-2 text-xs font-medium text-slate-500"><span className="inline-flex items-center gap-1"><MapPin size={13}/>{job.location}</span><span className="inline-flex items-center gap-1"><Laptop size={13}/>{job.work_mode==='remote'?'Remoto':job.work_mode==='hybrid'?'Híbrido':'Presencial'}</span><span className="inline-flex items-center gap-1"><Clock3 size={13}/>{job.employment_type==='full_time'?'Tempo inteiro':job.employment_type==='part_time'?'Meio período':job.employment_type==='internship'?'Estágio':job.employment_type==='contract'?'Contrato':'Temporário'}</span></div><div className="mt-4 flex items-center justify-between border-t border-slate-100 pt-3"><span className="text-xs font-bold text-slate-600">{job.salary_min||job.salary_max? `${job.salary_min||'—'} – ${job.salary_max||'—'} ${job.salary_currency}`:'Salário a negociar'}</span><button onClick={()=>setSelectedJob(job)} className="inline-flex items-center gap-1 text-sm font-extrabold text-[#0A66F0]">Ver vaga <ChevronRight size={16}/></button></div></article>)}</div>}
             </section>}
