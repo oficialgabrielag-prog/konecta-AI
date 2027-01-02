@@ -82,7 +82,7 @@ export const Employment: React.FC<{ user: any; onOpenAuth: () => void; isAdmin?:
         employmentService.listJobs(),
         employmentService.listEmployerOrganizations(user.id),
         supabase.from('employment_applications')
-          .select('*, employment_jobs(id,title,location,employment_type,organization_id,organizations(name),employment_exams(id,title,duration_minutes,passing_score,is_required,reveal_score,max_attempts)), employment_exam_attempts(id,status,score,max_score,passed,submitted_at), employment_application_events(id,previous_status,new_status,note,created_at)'
+          .select('*, employment_jobs(id,title,location,employment_type,organization_id,organizations(name),employment_exams(id,title,duration_minutes,passing_score,is_required,reveal_score,max_attempts)), employment_exam_attempts(id,status,score,max_score,passed,submitted_at), employment_application_events(id,previous_status,new_status,note,created_at)')
           .eq('candidate_id', user.id).order('applied_at', { ascending: false })
       ]);
       if (jobsRes.error) throw jobsRes.error;
