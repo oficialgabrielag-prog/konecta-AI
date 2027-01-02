@@ -312,7 +312,7 @@ export const Employment: React.FC<{ user: any; onOpenAuth: () => void }> = ({ us
   const openCv = async (application: Application) => {
     if (!application.cv_url) return;
     try {
-      if (/^https?:\\/\\//i.test(application.cv_url)) { window.open(application.cv_url, '_blank', 'noopener,noreferrer'); return; }
+      if (application.cv_url.startsWith('http://') || application.cv_url.startsWith('https://')) { window.open(application.cv_url, '_blank', 'noopener,noreferrer'); return; }
       const { data, error } = await supabase.storage.from('employment-cvs').createSignedUrl(application.cv_url, 300);
       if (error) throw error;
       if (data?.signedUrl) window.open(data.signedUrl, '_blank', 'noopener,noreferrer');
