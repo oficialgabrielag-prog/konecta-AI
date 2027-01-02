@@ -31,6 +31,7 @@ import {
   Star,
   Smartphone,
   Video,
+  BriefcaseBusiness,
   Sticker,
   Bot
 } from 'lucide-react';
@@ -113,6 +114,7 @@ export const Header: React.FC<HeaderProps> = ({
       items: [
         { id: 'library', label: 'Livros & Cursos', Icon: BookOpen },
         { id: 'projects', label: t('nav.projects') || 'Projetos', Icon: FolderKanban },
+        { id: 'employment', label: 'Empregos', Icon: BriefcaseBusiness },
         { id: 'challenges', label: t('nav.challenges') || 'Desafios', Icon: Trophy },
         { id: 'create', label: 'Publicar Ideia', Icon: Lightbulb },
         { id: 'creator-studio', label: 'Stickers', Icon: Sticker }
