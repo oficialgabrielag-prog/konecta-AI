@@ -1327,6 +1327,7 @@ export default function App() {
                 user={user}
                 onOpenAuth={() => navigateTab('login')}
                 onBack={() => goBackTab('organizations')}
+                onNavigateTab={navigateTab}
               />
             ) : (
               <Organizations
